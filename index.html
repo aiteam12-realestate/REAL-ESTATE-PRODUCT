@@ -405,10 +405,13 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:13px;border-top:1px soli
     </a>
     <nav class="nav" aria-label="Main">
       <a href="#browse" data-nav="browse">Properties</a>
+      <a href="#saved" data-nav="saved">Saved</a>
       <a href="#compare" data-nav="compare">Compare<span class="pill" id="cmpCount" hidden>0</span></a>
-      <a href="#owner" data-nav="owner">Owner dashboard</a>
+      <a href="#visits" data-nav="visits" data-role="buyer">My visits</a>
+      <a href="#owner" data-nav="owner" data-role="owner">Owner dashboard</a>
+      <a href="#admin" data-nav="admin" data-role="admin">Admin</a>
     </nav>
-    <a class="btn cta" href="#list">List your property <span class="arrow">→</span></a>
+    <span id="authBox" style="display:flex;gap:10px;align-items:center"></span>
   </div>
 </header>
 <main id="app" class="wrap"></main>
@@ -500,13 +503,16 @@ const state = {
   bookings: saved?.bookings || seedBookings(),
   compare: saved?.compare || ["1","4"],
   favs: saved?.favs || [],
+  user: saved?.user || null,
+  hidden: saved?.hidden || [],
+  reports: saved?.reports || [],
   filters: {q:"",city:"",budget:"",bhk:"",type:"",sort:"new"},
   ownerView: "Priya Sharma",
   draftPhotos: [],
   lastBooking: null
 };
 function persist(){
-  try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs})); return true; }
+  try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs,user:state.user,hidden:state.hidden,reports:state.reports})); return true; }
   catch(e){ return false; }
 }
 const allProps = () => SAMPLE.concat(state.userProps);
@@ -948,12 +954,18 @@ function route(){
   if (viewer){ viewer.destroy(); viewer = null; }
   $$(".nav a").forEach(a => a.classList.toggle("on", a.dataset.nav === (h.startsWith("property-") ? "browse" : h)));
   const old = $("#app"), app = old.cloneNode(false); old.replaceWith(app);   // fresh element drops old listeners
-  if (h.startsWith("property-")) renderProperty(app, h.slice(9));
+  const need = {owner:"owner",list:"owner",visits:"buyer",admin:"admin"}[h];
+  if (need && (!state.user || state.user.role!==need)) { state.afterLogin = h; renderLogin(app, need); }
+  else if (h==="login") renderLogin(app);
+  else if (h==="saved") renderSaved(app);
+  else if (h==="visits") renderVisits(app);
+  else if (h==="admin") renderAdmin(app);
+  else if (h.startsWith("property-")) renderProperty(app, h.slice(9));
   else if (h==="compare") renderCompare(app);
   else if (h==="list") renderList(app);
   else if (h==="owner") renderOwner(app);
   else renderBrowse(app);
-  updateCompareUI();
+  updateCompareUI(); drawAuth();
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange", route);
@@ -983,7 +995,7 @@ function updateCompareUI(){
 const BUDGETS = {"":[0,Infinity],"u50":[0,5e6],"50-100":[5e6,1e7],"100-200":[1e7,2e7],"200-400":[2e7,4e7],"400":[4e7,Infinity]};
 function filtered(){
   const f = state.filters, [lo,hi] = BUDGETS[f.budget];
-  let list = allProps().filter(p =>
+  let list = allProps().filter(p => !state.hidden.includes(p.id)).filter(p =>
     (!f.city || p.city===f.city) && p.price>=lo && p.price<hi &&
     (!f.bhk || (f.bhk==="4" ? p.bhk>=4 : p.bhk===+f.bhk)) &&
     (!f.type || p.type===f.type) &&
@@ -998,14 +1010,14 @@ function filtered(){
 }
 function cardHtml(p){
   return `<article class="card">
-    <a class="card-media" href="#property-${p.id}"><img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy"><div class="badges"><span class="badge">For sale</span><span class="badge tour-badge">360° tour</span></div></a>
+    <a class="card-media" href="#property-${p.id}"><img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy"><button class="heart" type="button" data-fav="${p.id}" aria-pressed="${state.favs.includes(p.id)}" aria-label="Save ${esc(p.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></button><div class="badges"><span class="badge">Sample listing</span><span class="badge tour-badge">360° tour</span></div></a>
     <div class="card-body">
       <h3><a href="#property-${p.id}">${esc(p.title)}</a></h3>
       <p class="loc-line">${ICON.pin}${esc(p.locality)}, ${esc(p.city)}</p>
       <div class="stats-row"><div>${ICON.bed}<span class="num">${p.bhk}</span><small>Beds</small></div><div>${ICON.bath}<span class="num">${bathsOf(p)}</span><small>Baths</small></div><div>${ICON.area}<span class="num">${p.sqft.toLocaleString("en-IN")}</span><small>Sq Ft</small></div></div>
       <div class="price-row"><span class="price num">${fmtPrice(p.price)}</span><span class="ppsf num">${inr(ppsf(p))}/sq ft</span></div>
     </div>
-    <div class="card-foot"><label class="cmp-toggle" for="cmp-${p.id}"><input type="checkbox" id="cmp-${p.id}" data-cmp="${p.id}" ${state.compare.includes(p.id)?"checked":""}> Compare</label><span class="muted num">EMI ${fmtEmi(defaultEmi(p))}/mo</span></div>
+    <div class="card-foot"><label class="cmp-toggle" for="cmp-${p.id}"><input type="checkbox" id="cmp-${p.id}" data-cmp="${p.id}" ${state.compare.includes(p.id)?"checked":""}> Compare</label><span class="muted num">EMI ${fmtEmi(defaultEmi(p))}/mo</span><button class="btn small ghost" type="button" data-report="${p.id}">Report</button></div>
   </article>`;
 }
 function renderBrowse(app){
@@ -1280,7 +1292,7 @@ function renderProperty(app, id){
   });
   const side = () => {
     const mine = state.bookings.filter(b => b.propId===p.id && b.created > Date.now()-864e5*30 && b.id===state.lastBooking);
-    if (mine.length){ const b = mine[0]; $("#visitSide").innerHTML = `<span class="okmark">✓</span><h3 style="font-size:26px">Visit requested</h3><p><b>${fmtDate(b.date,{weekday:"long",day:"numeric",month:"long"})}</b> at <b>${b.time}</b> · ${esc(b.mode)}</p><p class="muted">${esc(p.owner)} can now see this request in the owner dashboard. You'll get a confirmation on ${esc(b.phone)} once they accept.</p><p><span class="status ${b.status}">${b.status}</span></p><a class="btn" href="#owner" id="seeOwner">See it as the owner</a>`; $("#seeOwner").onclick = () => state.ownerView = p.owner; }
+    if (mine.length){ const b = mine[0]; $("#visitSide").innerHTML = `<span class="okmark">✓</span><h3 style="font-size:26px">Visit requested</h3><p><b>${fmtDate(b.date,{weekday:"long",day:"numeric",month:"long"})}</b> at <b>${b.time}</b> · ${esc(b.mode)}</p><p class="muted">${esc(p.owner)} can now see this request in the owner dashboard. You'll get a confirmation on ${esc(b.phone)} once they accept.</p><p><span class="status ${b.status}">${statusLabel(b.status)}</span></p><a class="btn" href="#owner" id="seeOwner">See it as the owner</a>`; $("#seeOwner").onclick = () => state.ownerView = p.owner; }
     else { const upcoming = state.bookings.filter(b=>b.propId===p.id && b.status!=="Declined").length; $("#visitSide").innerHTML = `<h3 style="font-size:26px">How visits work</h3><ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Pick a date and a free time slot. Booked slots are crossed out.</li><li>The owner gets your request in their dashboard.</li><li>They confirm or suggest another time.</li></ol><p class="muted" style="margin-top:6px">${upcoming} other ${upcoming===1?"visit is":"visits are"} already scheduled for this home.</p>`; }
   };
   side();
@@ -1541,7 +1553,7 @@ function renderOwner(app){
   <div class="panel" style="margin-bottom:22px">
     <div style="padding:18px 18px 6px"><h2 style="font-size:28px">Visit requests</h2></div>
     <div class="tbl-wrap">${bks.length ? `<table class="tbl"><thead><tr><th>When</th><th>Buyer</th><th>Home</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody>
-      ${bks.map(b=>{ const p = getProp(b.propId); return `<tr><td class="num"><b>${fmtDate(b.date)}</b><div class="muted">${b.time}</div></td><td><b>${esc(b.name)}</b><div class="muted num">${esc(b.phone)}</div>${b.note?`<div class="muted" style="font-size:13px">“${esc(b.note)}”</div>`:""}</td><td><a href="#property-${p.id}">${esc(p.title)}</a></td><td>${esc(b.mode)}</td><td><span class="status ${b.status}">${b.status}</span></td><td>${b.status==="Pending"?`<div style="display:flex;gap:6px"><button class="btn small primary" type="button" data-ok="${b.id}">Confirm</button><button class="btn small" type="button" data-no="${b.id}">Decline</button></div>`:`<button class="btn small ghost" type="button" data-undo="${b.id}">Undo</button>`}</td></tr>`; }).join("")}
+      ${bks.map(b=>{ const p = getProp(b.propId); return `<tr><td class="num"><b>${fmtDate(b.date)}</b><div class="muted">${b.time}</div></td><td><b>${esc(b.name)}</b><div class="muted num">${esc(b.phone)}</div>${b.note?`<div class="muted" style="font-size:13px">“${esc(b.note)}”</div>`:""}</td><td><a href="#property-${p.id}">${esc(p.title)}</a></td><td>${esc(b.mode)}</td><td><span class="status ${b.status}">${statusLabel(b.status)}</span></td><td>${b.status==="Pending"?`<div style="display:flex;gap:6px"><button class="btn small primary" type="button" data-ok="${b.id}">Confirm</button><button class="btn small" type="button" data-no="${b.id}">Decline</button></div>`:`<button class="btn small ghost" type="button" data-undo="${b.id}">Undo</button>`}</td></tr>`; }).join("")}
       </tbody></table>` : `<p class="muted" style="padding:6px 18px 20px">No visit requests yet. When a buyer books a visit on one of your listings, it shows up here.</p>`}</div>
   </div>
   <div class="panel" style="margin-bottom:40px">
@@ -1557,6 +1569,64 @@ function renderOwner(app){
     if (ok) set(ok.dataset.ok,"Confirmed"); if (no) set(no.dataset.no,"Declined"); if (un) set(un.dataset.undo,"Pending");
   };
 }
+
+/* ---------- Roles, saved, my visits, admin ---------- */
+const STATUS_LABEL = {Pending:"Requested",Confirmed:"Accepted",Declined:"Declined"};
+function statusLabel(s){ return STATUS_LABEL[s] || s; }
+const USERS = {
+  buyer:{role:"buyer",name:"Rahul Verma",label:"Home buyer"},
+  owner:{role:"owner",name:"Priya Sharma",label:"Owner / agent"},
+  admin:{role:"admin",name:"Admin",label:"Platform admin"}
+};
+function drawAuth(){
+  const u = state.user;
+  $$(".nav [data-role]").forEach(a => a.hidden = !(u && u.role===a.dataset.role));
+  $("#authBox").innerHTML = u
+    ? `<span class="muted" style="font-size:13px">${esc(u.name)} · ${esc(u.label)}</span><button class="btn small ghost" id="signOut" type="button">Sign out</button>`
+    : `<a class="btn cta small" href="#login">Sign in</a>`;
+  const so = $("#signOut"); if (so) so.onclick = () => { state.user = null; persist(); if (location.hash==="#browse") route(); else location.hash = "#browse"; };
+}
+function renderLogin(app, need){
+  const msg = need ? `<p class="muted">This page is for the <b>${need}</b> role. Pick it below to continue.</p>` : `<p class="muted">Demo sign-in: choose a role. No password needed.</p>`;
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Welcome</span><h1 style="margin-top:8px">Sign in to Ghar360</h1>${msg}</div></div>
+  <div class="stats">${Object.values(USERS).map(u=>`<button class="stat panel" data-role-pick="${u.role}" type="button" style="text-align:left;cursor:pointer;padding:22px"><span>${u.label}</span><b style="font-size:24px">${u.name}</b><span class="muted">Continue as ${u.role} →</span></button>`).join("")}</div>`;
+  app.onclick = e => { const b = e.target.closest("[data-role-pick]"); if (!b) return;
+    state.user = USERS[b.dataset.rolePick]; if (state.user.role==="owner") state.ownerView = state.user.name; persist();
+    const go = state.afterLogin || {buyer:"visits",owner:"owner",admin:"admin"}[state.user.role]; state.afterLogin = null;
+    toast("Signed in as "+esc(state.user.label)+"."); if (location.hash==="#"+go) route(); else location.hash = "#"+go; };
+}
+function renderSaved(app){
+  const list = state.favs.map(getProp).filter(p => p && !state.hidden.includes(p.id));
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Shortlist</span><h1 style="margin-top:8px">Saved homes</h1><p>Tap the heart on any home to keep it here.</p></div></div>
+  ${list.length ? `<div class="grid">${list.map(cardHtml).join("")}</div>` : `<p class="muted">Nothing saved yet. <a href="#browse">Browse properties</a> and tap the heart.</p>`}`;
+}
+function renderVisits(app){
+  const mine = state.bookings.filter(b => b.name===state.user.name).sort((a,b)=>b.created-a.created);
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Buyer</span><h1 style="margin-top:8px">My visit requests</h1><p>A visit is confirmed only after the owner accepts it.</p></div></div>
+  <div class="panel" style="margin-bottom:40px"><div class="tbl-wrap">${mine.length ? `<table class="tbl"><thead><tr><th>When</th><th>Home</th><th>Type</th><th>Status</th></tr></thead><tbody>${mine.map(b=>{const p=getProp(b.propId);return `<tr><td class="num"><b>${fmtDate(b.date)}</b><div class="muted">${b.time}</div></td><td>${p?`<a href="#property-${p.id}">${esc(p.title)}</a>`:"Removed listing"}</td><td>${esc(b.mode)}</td><td><span class="status ${b.status}">${statusLabel(b.status)}</span></td></tr>`}).join("")}</tbody></table>` : `<p class="muted" style="padding:18px">No requests yet. Open a home and pick a visit slot.</p>`}</div></div>`;
+}
+function renderAdmin(app){
+  const reported = [...new Set(state.reports.map(r=>r.propId))];
+  const rows = allProps().map(p => ({p, n:state.reports.filter(r=>r.propId===p.id).length, hid:state.hidden.includes(p.id)}))
+    .sort((a,b)=>b.n-a.n);
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Admin</span><h1 style="margin-top:8px">Listing review</h1><p>Reported listings first. Hide a listing to remove it from search.</p></div></div>
+  <div class="stats"><div class="stat"><span>Listings</span><b class="num">${rows.length}</b></div><div class="stat"><span>Reported</span><b class="num">${reported.length}</b></div><div class="stat"><span>Hidden</span><b class="num">${state.hidden.length}</b></div></div>
+  <div class="panel" style="margin-bottom:40px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Home</th><th>Owner</th><th>Reports</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  ${rows.map(({p,n,hid})=>`<tr><td><a href="#property-${p.id}">${esc(p.title)}</a><div class="muted">${esc(p.locality)}, ${esc(p.city)}</div></td><td>${esc(p.owner)}</td><td class="num">${n}</td><td><span class="status ${hid?"Declined":"Confirmed"}">${hid?"Hidden":"Live"}</span></td><td><button class="btn small ${hid?"ghost":""}" data-hide="${p.id}" type="button">${hid?"Unhide":"Hide"}</button></td></tr>`).join("")}
+  </tbody></table></div></div>`;
+  app.onclick = e => { const b = e.target.closest("[data-hide]"); if (!b) return; const id = b.dataset.hide;
+    state.hidden = state.hidden.includes(id) ? state.hidden.filter(x=>x!==id) : state.hidden.concat(id); persist(); renderAdmin(app); };
+}
+document.addEventListener("click", e => {
+  const h = e.target.closest(".card [data-fav]");
+  if (h){ e.preventDefault(); const id = h.dataset.fav, on = !state.favs.includes(id);
+    state.favs = on ? state.favs.concat(id) : state.favs.filter(x=>x!==id); persist(); h.setAttribute("aria-pressed", on);
+    toast(on ? "Saved to your shortlist." : "Removed from shortlist."); if (location.hash==="#saved") route(); return; }
+  const r = e.target.closest("[data-report]");
+  if (r){ if (!state.reports.some(x=>x.propId===r.dataset.report && x.by===(state.user?.name||"guest")))
+      state.reports.push({propId:r.dataset.report,by:state.user?.name||"guest",t:Date.now()});
+    persist(); toast("Thanks. An admin will review this listing."); }
+});
 
 route();
 </script>
