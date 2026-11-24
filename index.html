@@ -399,12 +399,13 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:13px;border-top:1px soli
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#browse" aria-label="Ghar360 home">
+    <a class="brand" href="#home" aria-label="Ghar360 home">
       <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M6 17 17 7l11 10v11H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 28V20h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 12c4-7 26-7 30 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>
       <span class="word"><b>GHAR</b><small>360 · LUXURY</small></span>
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="#browse" data-nav="browse">Properties</a>
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#browse" data-nav="browse">Find homes</a>
       <a href="#saved" data-nav="saved">Saved</a>
       <a href="#compare" data-nav="compare">Compare<span class="pill" id="cmpCount" hidden>0</span></a>
       <a href="#visits" data-nav="visits" data-role="buyer">My visits</a>
@@ -950,13 +951,14 @@ let viewer = null;
 
 /* ---------- Router ---------- */
 function route(){
-  const h = (location.hash || "#browse").slice(1);
+  const h = (location.hash || "#home").slice(1);
   if (viewer){ viewer.destroy(); viewer = null; }
   $$(".nav a").forEach(a => a.classList.toggle("on", a.dataset.nav === (h.startsWith("property-") ? "browse" : h)));
   const old = $("#app"), app = old.cloneNode(false); old.replaceWith(app);   // fresh element drops old listeners
   const need = {owner:"owner",list:"owner",visits:"buyer",admin:"admin"}[h];
   if (need && (!state.user || state.user.role!==need)) { state.afterLogin = h; renderLogin(app, need); }
   else if (h==="login") renderLogin(app);
+  else if (h==="home") renderHome(app);
   else if (h==="saved") renderSaved(app);
   else if (h==="visits") renderVisits(app);
   else if (h==="admin") renderAdmin(app);
@@ -1024,27 +1026,7 @@ function renderBrowse(app){
   const f = state.filters;
   const feat = allProps().slice().sort((a,b)=>b.price-a.price)[0];
   app.innerHTML = `
-  <section class="lux-hero">
-    <img class="bg" src="${imageFor({id:"hero",type:"Villa",pal:0},"exterior")}" alt="">
-    <div class="hero-in">
-      <div>
-        <span class="eyebrow">Find more than a home.</span>
-        <h1 class="hero-h1">Find your<br><em>place</em><br>to thrive.</h1>
-        <p class="hero-sub">Curated properties. Expert guidance. Extraordinary living, explored room by room in 360° before you visit.</p>
-        <div class="hero-cta">
-          <button class="btn primary" type="button" data-scroll="results">Explore Properties <span class="arrow">→</span></button>
-          <a class="btn ghost" href="#property-${feat.id}">Take the 360° tour</a>
-        </div>
-      </div>
-      <aside class="glass feat" aria-label="Exclusive listing">
-        <span class="eyebrow">Exclusive listing</span>
-        <h2>${esc(feat.title)}</h2>
-        <p class="where">${ICON.pin}${esc(feat.locality)}, ${esc(feat.city)}</p>
-        <div class="feat-stats"><div>${ICON.bed}<span class="num">${feat.bhk}</span><small>Beds</small></div><div>${ICON.bath}<span class="num">${bathsOf(feat)}</span><small>Baths</small></div><div>${ICON.area}<span class="num">${feat.sqft.toLocaleString("en-IN")}</span><small>Sq Ft</small></div></div>
-        <div class="feat-foot"><div><div class="price num">${fmtPrice(feat.price)}</div><a class="view" href="#property-${feat.id}" style="margin-top:2px">View Property</a></div><a class="view" href="#property-${feat.id}" aria-label="View ${esc(feat.title)}"><span class="arrow">→</span></a></div>
-      </aside>
-    </div>
-  </section>
+  <div class="section-head" style="margin-top:32px"><div><span class="eyebrow">Buyer</span><h1 style="margin-top:8px">Find a home</h1><p>Pick what you want, then open a home to see photos, the floor plan and a 360° tour.</p></div></div>
 
   <form class="filters" id="filters" aria-label="Find a home">
     <div class="searchbar">
@@ -1052,12 +1034,12 @@ function renderBrowse(app){
       <div class="sb-field"><label for="f-city">Location</label><select class="input" id="f-city"><option value="">Any location</option>${CITIES.map(c=>`<option ${f.city===c?"selected":""}>${c}</option>`).join("")}</select></div>
       <div class="sb-field"><label for="f-type">Property type</label><select class="input" id="f-type"><option value="">Any type</option>${TYPES.map(t=>`<option ${f.type===t?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="sb-field"><label for="f-budget">Price range</label><select class="input" id="f-budget">${[["","Any budget"],["u50","Under ₹50 L"],["50-100","₹50 L – ₹1 Cr"],["100-200","₹1 – 2 Cr"],["200-400","₹2 – 4 Cr"],["400","Above ₹4 Cr"]].map(([v,l])=>`<option value="${v}" ${f.budget===v?"selected":""}>${l}</option>`).join("")}</select></div>
-      <button type="button" class="btn cta" data-scroll="results">Search Properties</button>
+      <button type="button" class="btn cta" data-scroll="results">Show homes</button>
     </div>
   </form>
 
   <div class="head-row" id="results">
-    <div><span class="eyebrow">Featured properties</span><h2>Exceptional homes.<br><span>Extraordinary lifestyles.</span></h2></div>
+    <div><span class="eyebrow">Homes</span><h2>All homes</h2></div>
     <p class="muted" style="max-width:34ch">Tick “Compare” on up to 3 homes to see them side by side.</p>
   </div>
   <div class="filter-extra" id="extra">
@@ -1067,12 +1049,6 @@ function renderBrowse(app){
   <div class="results-head"><span class="muted" id="count"></span></div>
   <div class="grid" id="grid"></div>
 
-  <section class="values" aria-label="Why Ghar360">
-    <div class="value">${ICON.gem}<h3>Expert Guidance</h3><p>Local expertise, honest price-per-sq-ft maths and EMI planning on every home.</p></div>
-    <div class="value">${ICON.home}<h3>Curated Listings</h3><p>Every listing comes with an interactive floor plan and room-by-room photos.</p></div>
-    <div class="value">${ICON.key}<h3>Seamless Experience</h3><p>From 360° tour to booked visit, with live slot availability and owner confirmation.</p></div>
-    <div class="value">${ICON.chart}<h3>Smart Investment</h3><p>Compare up to three homes side by side and see which one wins on value.</p></div>
-  </section>
   <footer>Ghar360 demo. Sample listings and illustrations are for demonstration. Listings and bookings you add are saved in this browser.</footer>`;
   const draw = () => {
     const list = filtered();
@@ -1568,6 +1544,20 @@ function renderOwner(app){
     const set = (id, s) => { const b = state.bookings.find(x=>x.id===id); if (b){ b.status = s; persist(); renderOwner(app); toast(s==="Pending" ? "Moved back to pending." : `Visit ${s.toLowerCase()}. ${esc(b.name)} will be notified.`); } };
     if (ok) set(ok.dataset.ok,"Confirmed"); if (no) set(no.dataset.no,"Declined"); if (un) set(un.dataset.undo,"Pending");
   };
+}
+
+/* ---------- Home: three equal sections ---------- */
+function renderHome(app){
+  const tile = (role, who, title, steps, btn, href) => `<div class="panel" style="padding:26px;display:flex;flex-direction:column;gap:14px">
+    <span class="eyebrow">${who}</span><h2 style="font-size:30px">${title}</h2>
+    <ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:6px">${steps.map(x=>`<li>${x}</li>`).join("")}</ol>
+    <a class="btn cta" href="${href}" style="margin-top:auto;align-self:flex-start">${btn} <span class="arrow">→</span></a></div>`;
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360</span><h1 style="margin-top:8px">What would you like to do?</h1><p>Choose one. Each section is its own set of simple pages.</p></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));padding-top:6px;margin-bottom:40px">
+    ${tile("buyer","I want a home","Buyer",["Search and filter homes","Look at photos, floor plan and 360° tour","Save or compare, then ask for a visit"],"Find homes","#browse")}
+    ${tile("owner","I have a property","Owner / agent",["Sign in and add your property","Upload photos","Accept or decline visit requests"],"Owner area","#owner")}
+    ${tile("admin","I manage the site","Admin",["See reported listings","Check the details","Hide or restore a listing"],"Admin area","#admin")}
+  </div>`;
 }
 
 /* ---------- Roles, saved, my visits, admin ---------- */
