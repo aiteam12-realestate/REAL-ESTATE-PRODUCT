@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Ghar360 — Luxury Homes</title>
+<meta name="description" content="Ghar360: find luxury homes across India. See floor plans, photos, 360° tours, prices and what's nearby, compare homes and book a visit.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#070d1a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ghar360">
+<meta property="og:title" content="Ghar360 — Luxury Homes across India">
+<meta property="og:description" content="Floor plans, photos, 360° tours, prices and nearby places. Compare homes and book a visit.">
+<meta property="og:url" content="https://realestateproduct.vercel.app/">
+<meta property="og:image" content="https://realestateproduct.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ghar360 — Luxury Homes across India">
+<meta name="twitter:description" content="Floor plans, photos, 360° tours, prices and nearby places. Compare homes and book a visit.">
+<meta name="twitter:image" content="https://realestateproduct.vercel.app/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -535,6 +552,13 @@ html.js-rv .rv.in{opacity:1;transform:none}
 .cmp-toggle:hover{background:rgba(201,164,106,.1)}
 .cmp-toggle:has(input:checked){background:var(--gold-grad);color:var(--accent-ink);border-color:transparent;font-weight:600}
 .cmp-toggle:has(input:checked) input{accent-color:#1a1305}
+/* Phone fit: nothing may push the page wider than the screen */
+#app{overflow-x:clip}
+.map,.globe-wrap{width:100%;max-width:100%}
+.spot{overflow:hidden}
+.spot-f{flex:0 1 74px;min-width:14px}
+.spot-f.on{flex:0 0 min(600px,62%)}
+@media (max-width:700px){.map{aspect-ratio:auto;height:300px;min-height:0}.spot-f{flex-basis:44px}.spot-f.on{flex-basis:62%}.deck{overflow:hidden}}
 #p-wish[aria-pressed="true"]{color:var(--accent-hi);border-color:rgba(201,164,106,.6);background:rgba(201,164,106,.1)}
 /* ===== Spotlight carousel (shingled photo frames) ===== */
 .spot{display:flex;height:380px;padding:0 24px 0 56px;align-items:stretch;outline:0}
@@ -1151,7 +1175,8 @@ function route(){
   else if (h==="compare") renderCompare(app);
   else if (h==="list") renderList(app);
   else if (h==="owner") renderOwner(app);
-  else renderBrowse(app);
+  else if (h==="browse") renderBrowse(app);
+  else app.innerHTML = `<div class="empty" style="margin:60px 0"><h3>Page not found</h3><p class="muted" style="margin:8px 0 16px">This address doesn't match any page on Ghar360.</p><a class="btn cta" href="#home">Go to the home page</a></div>`;
   updateCompareUI(); drawAuth();
   window.scrollTo(0,0);
 }
@@ -2242,6 +2267,7 @@ function mountDeck(deck, items){
   const cards = [...deck.querySelectorAll(".dcard")], n = cards.length, half = Math.floor(n/2);
   let front = 0, flipped = false, sx = 0, moved = false;
   const layout = () => {
+    if (!deck.isConnected) return;   // the page changed; nothing to update
     const dx = Math.min(120, deck.clientWidth*0.15);
     cards.forEach((c,i) => {
       const off = ((i - front + n + half) % n) - half, a = Math.abs(off);
