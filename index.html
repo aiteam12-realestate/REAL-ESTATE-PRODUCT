@@ -1304,6 +1304,7 @@ function renderProperty(app, id){
     if (phone.length !== 10) return err.textContent = "Enter a 10-digit mobile number.";
     err.textContent = "";
     const b = {id:"b"+Date.now(),propId:p.id,date:v.date,time:v.time,name,phone,mode:v.mode,note:$("#v-note").value.trim(),status:"Pending",created:Date.now()};
+    if (cloud.session) b.buyerId = cloud.session.user.id;
     state.bookings.push(b); state.lastBooking = b.id; persist(); cloud.sendBooking(b);
     v.time = null; drawTimes(); side(); $("#visitForm").reset();
     toast(`Visit requested for ${fmtDate(b.date)} at ${b.time}.`);
@@ -1621,10 +1622,53 @@ const cloud = {
   rid: u => u.startsWith("00000000-0000-0000-0000-") ? String(+u.slice(-12)) : u,
   st: {Pending:"requested",Confirmed:"accepted",Declined:"declined"},
   stBack: {requested:"Pending",accepted:"Confirmed",declined:"Declined"},
+  session: (() => { try { return JSON.parse(localStorage.getItem("ghar360.session")); } catch(e){ return null; } })(),
+  saveSession(x){ this.session = x; try { x ? localStorage.setItem("ghar360.session", JSON.stringify(x)) : localStorage.removeItem("ghar360.session"); } catch(e){} },
+  async token(){
+    const x = this.session;
+    if (!x) return SUPABASE_ANON_KEY;
+    if (x.expires_at - 60 < Date.now()/1000){
+      try {
+        const r = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {method:"POST", headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"}, body:JSON.stringify({refresh_token:x.refresh_token})});
+        if (!r.ok) throw new Error("refresh failed");
+        const j = await r.json(); this.saveSession({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Math.floor(Date.now()/1000)+j.expires_in, user:x.user});
+      } catch(e){ this.saveSession(null); state.user = null; persist(); return SUPABASE_ANON_KEY; }
+    }
+    return this.session.access_token;
+  },
+  async authCall(path, body){
+    const r = await fetch(SUPABASE_URL + "/auth/v1/" + path, {method:"POST", headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.msg || j.error_description || j.message || "Something went wrong. Try again.");
+    return j;
+  },
+  async loadUser(){
+    const u = this.session && this.session.user; if (!u) return null;
+    const rows = await this.req("GET", "profiles?id=eq." + u.id + "&select=full_name,role");
+    const pr = rows && rows[0]; const role = pr ? pr.role : "buyer";
+    const labels = {buyer:"Home buyer", owner:"Owner / agent", admin:"Platform admin"};
+    state.user = {id:u.id, email:u.email, role, name:(pr && pr.full_name) || u.email.split("@")[0], label:labels[role]};
+    if (role === "owner") state.ownerView = state.user.name;
+    persist(); return state.user;
+  },
+  async signIn(email, password){
+    const j = await this.authCall("token?grant_type=password", {email, password});
+    this.saveSession({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Math.floor(Date.now()/1000)+j.expires_in, user:{id:j.user.id,email:j.user.email}});
+    await this.loadUser(); await this.pull();
+  },
+  async signUp(email, password, name, role){
+    const j = await this.authCall("signup", {email, password, data:{full_name:name, role}});
+    if (j.access_token){
+      this.saveSession({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Math.floor(Date.now()/1000)+j.expires_in, user:{id:j.user.id,email:j.user.email}});
+      await this.loadUser(); await this.pull(); return true;
+    }
+    return false;   // email confirmation is switched on in Supabase
+  },
+  signOut(){ this.saveSession(null); state.user = null; state.favs = []; persist(); },
   async req(method, path, body, prefer){
     if (!this.on) return null;
     try {
-      const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {method, headers:{apikey:SUPABASE_ANON_KEY, Authorization:"Bearer "+SUPABASE_ANON_KEY, "Content-Type":"application/json", Prefer:prefer||"return=minimal"}, body: body ? JSON.stringify(body) : undefined});
+      const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {method, headers:{apikey:SUPABASE_ANON_KEY, Authorization:"Bearer "+(await this.token()), "Content-Type":"application/json", Prefer:prefer||"return=minimal"}, body: body ? JSON.stringify(body) : undefined});
       if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0,120));
       return prefer === "return=representation" || method === "GET" ? await r.json() : true;
     } catch (e) {
@@ -1635,11 +1679,17 @@ const cloud = {
   },
   async sendBooking(b){
     if (!this.on || !this.isSample(b.propId)) return;
-    const rows = await this.req("POST","visit_requests",{property_id:this.uid(b.propId),buyer_name:b.name,buyer_phone:b.phone,visit_date:b.date,visit_time:b.time,mode:b.mode==="Video call"?"video_call":"in_person",note:b.note||null,status:"requested"},"return=representation");
+    const rows = await this.req("POST","visit_requests",{property_id:this.uid(b.propId),buyer_id:this.session?this.session.user.id:null,buyer_name:b.name,buyer_phone:b.phone,visit_date:b.date,visit_time:b.time,mode:b.mode==="Video call"?"video_call":"in_person",note:b.note||null,status:"requested"},"return=representation");
     if (rows && rows[0]){ b.cloudId = rows[0].id; persist(); }
   },
+  fav(propId, on){
+    if (!this.on || !this.session || !this.isSample(propId)) return;
+    const uid = this.session.user.id, pid = this.uid(propId);
+    if (on) this.req("POST","favourites",{user_id:uid,property_id:pid},"resolution=ignore-duplicates");
+    else this.req("DELETE","favourites?user_id=eq."+uid+"&property_id=eq."+pid);
+  },
   setStatus(b, s){ if (this.on && b.cloudId) this.req("PATCH","visit_requests?id=eq."+b.cloudId,{status:this.st[s],decided_at:new Date().toISOString()}); },
-  report(propId, by){ if (this.on && this.isSample(propId)) this.req("POST","listing_reports",{property_id:this.uid(propId),reporter_label:by}); },
+  report(propId, by){ if (this.on && this.isSample(propId)) this.req("POST","listing_reports",{property_id:this.uid(propId),reporter_id:this.session?this.session.user.id:null,reporter_label:by}); },
   hide(propId, on){ if (this.on && this.isSample(propId)) this.req("PATCH","properties?id=eq."+this.uid(propId),{is_hidden:on}); },
   async pull(){
     if (!this.on) return;
@@ -1648,9 +1698,13 @@ const cloud = {
       this.req("GET","listing_reports?select=property_id,reporter_label&status=eq.open&limit=500"),
       this.req("GET","properties?select=id&is_hidden=eq.true")
     ]);
+    if (this.session){
+      const f = await this.req("GET","favourites?select=property_id&user_id=eq."+this.session.user.id);
+      if (f) state.favs = f.map(x => this.rid(x.property_id));
+    }
     if (v){
       v.forEach(x => { if (state.bookings.some(b => b.cloudId === x.id)) return;
-        state.bookings.push({id:"c"+x.id,cloudId:x.id,propId:this.rid(x.property_id),date:x.visit_date,time:x.visit_time,name:x.buyer_name,phone:x.buyer_phone,mode:x.mode==="video_call"?"Video call":"In person",note:x.note||"",status:this.stBack[x.status]||"Pending",created:Date.parse(x.created_at)}); });
+        state.bookings.push({id:"c"+x.id,cloudId:x.id,buyerId:x.buyer_id,propId:this.rid(x.property_id),date:x.visit_date,time:x.visit_time,name:x.buyer_name,phone:x.buyer_phone,mode:x.mode==="video_call"?"Video call":"In person",note:x.note||"",status:this.stBack[x.status]||"Pending",created:Date.parse(x.created_at)}); });
       v.forEach(x => { const b = state.bookings.find(y => y.cloudId === x.id); if (b) b.status = this.stBack[x.status] || b.status; });
     }
     if (r) state.reports = r.map(x => ({propId:this.rid(x.property_id),by:x.reporter_label,t:0}));
@@ -1673,16 +1727,48 @@ function drawAuth(){
   $("#authBox").innerHTML = u
     ? `<span class="muted" style="font-size:13px">${esc(u.name)} · ${esc(u.label)}</span><button class="btn small ghost" id="signOut" type="button">Sign out</button>`
     : `<a class="btn cta small" href="#login">Sign in</a>`;
-  const so = $("#signOut"); if (so) so.onclick = () => { state.user = null; persist(); if (location.hash==="#browse") route(); else location.hash = "#browse"; };
+  const so = $("#signOut"); if (so) so.onclick = () => { cloud.signOut(); state.user = null; persist(); if (location.hash==="#browse") route(); else location.hash = "#browse"; };
 }
 function renderLogin(app, need){
-  const msg = need ? `<p class="muted">This page is for the <b>${need}</b> role. Pick it below to continue.</p>` : `<p class="muted">Demo sign-in: choose a role. No password needed.</p>`;
-  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Welcome</span><h1 style="margin-top:8px">Sign in to Ghar360</h1>${msg}</div></div>
-  <div class="stats">${Object.values(USERS).map(u=>`<button class="stat panel" data-role-pick="${u.role}" type="button" style="text-align:left;cursor:pointer;padding:22px"><span>${u.label}</span><b style="font-size:24px">${u.name}</b><span class="muted">Continue as ${u.role} →</span></button>`).join("")}</div>`;
-  app.onclick = e => { const b = e.target.closest("[data-role-pick]"); if (!b) return;
-    state.user = USERS[b.dataset.rolePick]; if (state.user.role==="owner") state.ownerView = state.user.name; persist();
-    const go = state.afterLogin || {buyer:"visits",owner:"owner",admin:"admin"}[state.user.role]; state.afterLogin = null;
+  const msg = need ? `<p class="muted">This page is for the <b>${need}</b> role. Sign in with that role to continue.</p>` : `<p class="muted">${cloud.on ? "Use your email and a password." : "Demo sign-in: choose a role. No password needed."}</p>`;
+  const head = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Welcome</span><h1 style="margin-top:8px">Sign in to Ghar360</h1>${msg}</div></div>`;
+  const finish = () => { const go = state.afterLogin || {buyer:"visits",owner:"owner",admin:"admin"}[state.user.role]; state.afterLogin = null;
     toast("Signed in as "+esc(state.user.label)+"."); if (location.hash==="#"+go) route(); else location.hash = "#"+go; };
+  if (!cloud.on){
+    app.innerHTML = head + `<div class="stats">${Object.values(USERS).map(u=>`<button class="stat panel" data-role-pick="${u.role}" type="button" style="text-align:left;cursor:pointer;padding:22px"><span>${u.label}</span><b style="font-size:24px">${u.name}</b><span class="muted">Continue as ${u.role} →</span></button>`).join("")}</div>`;
+    app.onclick = e => { const b = e.target.closest("[data-role-pick]"); if (!b) return;
+      state.user = USERS[b.dataset.rolePick]; if (state.user.role==="owner") state.ownerView = state.user.name; persist(); finish(); };
+    return;
+  }
+  let mode = "in";
+  const draw = () => {
+    app.innerHTML = head + `<form class="panel" id="authForm" style="max-width:460px;padding:24px;display:grid;gap:14px;margin-bottom:40px" novalidate>
+      <div class="chips" role="group" aria-label="Sign in or create account"><button type="button" class="chip" data-mode="in" aria-pressed="${mode==="in"}">Sign in</button><button type="button" class="chip" data-mode="up" aria-pressed="${mode==="up"}">Create account</button></div>
+      ${mode==="up"?`<div class="field"><label class="lbl" for="a-name">Your name</label><input class="input" id="a-name" autocomplete="name" required></div>
+      <div class="field"><label class="lbl" for="a-role">I am a</label><select class="input" id="a-role"><option value="buyer">Home buyer</option><option value="owner">Owner / agent</option></select></div>`:""}
+      <div class="field"><label class="lbl" for="a-email">Email</label><input class="input" id="a-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label class="lbl" for="a-pass">Password</label><input class="input" id="a-pass" type="password" autocomplete="${mode==="up"?"new-password":"current-password"}" minlength="6" required></div>
+      <p class="muted" id="a-err" style="color:var(--bad);margin:0;min-height:1.2em" role="alert"></p>
+      <button class="btn cta" id="a-go" type="submit">${mode==="up"?"Create account":"Sign in"}</button>
+      ${mode==="up"?`<p class="muted" style="margin:0;font-size:13px">Admin accounts are created by the site team.</p>`:""}</form>`;
+    $$("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); });
+    $("#authForm").onsubmit = async e => {
+      e.preventDefault(); const err = $("#a-err"), go = $("#a-go");
+      const email = $("#a-email").value.trim(), pass = $("#a-pass").value, name = mode==="up" ? $("#a-name").value.trim() : "";
+      if (!/^\S+@\S+\.\S+$/.test(email)) return err.textContent = "Enter a valid email address.";
+      if (pass.length < 6) return err.textContent = "Password needs at least 6 characters.";
+      if (mode==="up" && name.length < 2) return err.textContent = "Enter your name.";
+      err.textContent = ""; go.disabled = true; go.textContent = "Please wait…";
+      try {
+        if (mode==="up"){ const ok = await cloud.signUp(email, pass, name, $("#a-role").value);
+          if (!ok){ go.disabled = false; go.textContent = "Create account"; err.style.color = "var(--good)"; return err.textContent = "Account created. Check your email to confirm, then sign in."; } }
+        else await cloud.signIn(email, pass);
+        if (!state.user) throw new Error("Could not load your profile. Try again.");
+        finish();
+      } catch(ex){ go.disabled = false; go.textContent = mode==="up"?"Create account":"Sign in"; err.style.color = "var(--bad)"; err.textContent = ex.message; }
+    };
+  };
+  draw(); app.onclick = null;
 }
 function renderSaved(app){
   const list = state.favs.map(getProp).filter(p => p && !state.hidden.includes(p.id));
@@ -1690,7 +1776,7 @@ function renderSaved(app){
   ${list.length ? `<div class="grid">${list.map(cardHtml).join("")}</div>` : `<p class="muted">Nothing saved yet. <a href="#browse">Browse properties</a> and tap the heart.</p>`}`;
 }
 function renderVisits(app){
-  const mine = state.bookings.filter(b => b.name===state.user.name).sort((a,b)=>b.created-a.created);
+  const mine = state.bookings.filter(b => b.buyerId ? b.buyerId===state.user.id : b.name===state.user.name).sort((a,b)=>b.created-a.created);
   app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Buyer</span><h1 style="margin-top:8px">My visit requests</h1><p>A visit is confirmed only after the owner accepts it.</p></div></div>
   <div class="panel" style="margin-bottom:40px"><div class="tbl-wrap">${mine.length ? `<table class="tbl"><thead><tr><th>When</th><th>Home</th><th>Type</th><th>Status</th></tr></thead><tbody>${mine.map(b=>{const p=getProp(b.propId);return `<tr><td class="num"><b>${fmtDate(b.date)}</b><div class="muted">${b.time}</div></td><td>${p?`<a href="#property-${p.id}">${esc(p.title)}</a>`:"Removed listing"}</td><td>${esc(b.mode)}</td><td><span class="status ${b.status}">${statusLabel(b.status)}</span></td></tr>`}).join("")}</tbody></table>` : `<p class="muted" style="padding:18px">No requests yet. Open a home and pick a visit slot.</p>`}</div></div>`;
 }
@@ -1709,7 +1795,7 @@ function renderAdmin(app){
 document.addEventListener("click", e => {
   const h = e.target.closest(".card [data-fav]");
   if (h){ e.preventDefault(); const id = h.dataset.fav, on = !state.favs.includes(id);
-    state.favs = on ? state.favs.concat(id) : state.favs.filter(x=>x!==id); persist(); h.setAttribute("aria-pressed", on);
+    state.favs = on ? state.favs.concat(id) : state.favs.filter(x=>x!==id); persist(); cloud.fav(id, on); h.setAttribute("aria-pressed", on);
     toast(on ? "Saved to your shortlist." : "Removed from shortlist."); if (location.hash==="#saved") route(); return; }
   const r = e.target.closest("[data-report]");
   if (r){ if (!state.reports.some(x=>x.propId===r.dataset.report && x.by===(state.user?.name||"guest")))
@@ -1739,7 +1825,11 @@ document.addEventListener("click", e => {
 })();
 
 route();
-cloud.pull();
+(async () => {
+  if (cloud.on && cloud.session) { await cloud.loadUser(); }
+  else if (cloud.on && state.user) { state.user = null; persist(); }
+  await cloud.pull(); drawAuth();
+})();
 </script>
 </body>
 </html>

@@ -30,15 +30,24 @@ create table if not exists profiles (
 -- Create a profile automatically when someone signs up.
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare r text := coalesce(new.raw_user_meta_data->>'role', 'buyer');
 begin
-  insert into profiles (id, full_name)
-  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''))
+  -- People can pick buyer or owner at sign-up. Admin is never self-assigned.
+  if r not in ('buyer','owner') then r := 'buyer'; end if;
+  insert into profiles (id, full_name, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''), r::user_role)
   on conflict do nothing;
   return new;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function handle_new_user();
+
+-- Current user's role, used by the profile update rule (avoids a self-referencing policy).
+create or replace function my_role() returns user_role
+language sql stable security definer set search_path = public as $$
+  select role from profiles where id = auth.uid();
+$$;
 
 -- Helper used by security rules.
 create or replace function is_admin() returns boolean
@@ -186,7 +195,7 @@ alter table notifications   enable row level security;
 
 -- profiles
 create policy "read own profile or admin" on profiles for select using (id = auth.uid() or is_admin());
-create policy "update own profile"        on profiles for update using (id = auth.uid()) with check (id = auth.uid() and role = (select role from profiles where id = auth.uid()));
+create policy "update own profile"        on profiles for update using (id = auth.uid()) with check (id = auth.uid() and role = my_role());
 
 -- properties: everyone sees live, non-hidden listings; owners manage their own; admin sees all
 create policy "public read live listings" on properties for select using (not is_hidden or owner_id = auth.uid() or is_admin());

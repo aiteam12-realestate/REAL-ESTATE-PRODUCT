@@ -5,7 +5,16 @@
 3. For a class demo without real sign-in, also run the commented "demo mode" policies at the bottom of `schema.sql`.
 4. In `index.html`, paste your Project URL and anon key into `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Project Settings > API).
 
+5. Authentication > Providers: keep **Email** on. For a quick demo, turn **Confirm email** off (Authentication > Sign In / Providers > Email) so new accounts can sign in at once.
+6. Make yourself admin: after creating your account on the site, run in the SQL Editor:
+   `update profiles set role = 'admin' where id = (select id from auth.users where email = 'you@example.com');`
+7. To let an owner account see requests for the sample homes:
+   `update properties set owner_id = (select id from auth.users where email = 'owner@example.com') where is_sample;`
+
+Already ran an older `schema.sql`? Run `auth.sql` once to upgrade it.
+
 Leave both empty and the site works fully in the browser.
 
-Synced to the database: visit requests (and their Accepted/Declined status), listing reports, hidden listings.
-Not synced yet: user-added listings and saved homes (these need real Supabase Auth).
+Signing in: email + password through Supabase Auth. People choose Buyer or Owner when they create an account; admins are set in SQL.
+Synced to the database: visit requests (and their Accepted/Declined status), saved homes, listing reports, hidden listings.
+Not synced yet: user-added listings and photo uploads.
