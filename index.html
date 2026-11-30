@@ -57,10 +57,11 @@ option{background:#0e172b;color:#f2ede3}
 .top{position:sticky;top:0;z-index:30;background:rgba(7,13,26,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:20px;height:74px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
-.brand .mark{width:34px;height:34px;color:var(--accent);flex:none}
+.brand .mark{width:42px;height:42px;flex:none}
+.brand .word b i{font-style:normal;color:var(--accent-hi);margin-left:.18em;letter-spacing:.08em}
 .brand .word{display:grid;line-height:1}
 .brand .word b{font-family:var(--font-display);font-weight:500;font-size:25px;letter-spacing:.2em}
-.brand .word small{font-size:9.5px;letter-spacing:.42em;color:var(--muted);margin-top:4px}
+.brand .word small{font-size:9px;letter-spacing:.34em;color:var(--muted);margin-top:4px}
 .nav{display:flex;gap:6px;margin:0 auto;flex-wrap:wrap}
 .nav a{text-decoration:none;color:var(--muted);font-weight:500;padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;transition:color .15s,background .15s}
 .nav a:hover{color:var(--ink)}
@@ -234,7 +235,7 @@ textarea.input{min-height:96px;resize:vertical}
 
 /* Tour */
 .tour{position:relative;border-radius:var(--r);overflow:hidden;background:#05080f;height:clamp(320px,52vw,540px);border:1px solid var(--line)}
-.tour canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.tour canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 .tour canvas:active{cursor:grabbing}
 .tour .hud{position:absolute;left:14px;right:14px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 .tour .hud>*{pointer-events:auto}
@@ -415,20 +416,179 @@ html.js-rv .rv.in{opacity:1;transform:none}
 #toTop:hover{transform:translateY(-3px)}
 #toTop[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){html.js-rv .rv{opacity:1!important;transform:none!important}}
+/* Premium cursor effects: moving light, card spotlight, trailing ring (desktop mouse only) */
+#aura{position:fixed;inset:0;z-index:5;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .8s;--mx:70vw;--my:30vh;--bx:70vw;--by:30vh;--t:.7;
+  background:radial-gradient(480px circle at var(--mx) var(--my),rgba(227,197,144,.06),transparent 65%)}
+#ring{display:none!important}
+.tray{display:none!important}
+.aura-on #aura{opacity:1}
+#ring{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1px solid var(--rc,rgba(227,197,144,.7));pointer-events:none;z-index:100;opacity:0;transition:opacity .3s,width .25s,height .25s,margin .25s,background .25s}
+.aura-on #ring{opacity:1}
+#ring.hot{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(227,197,144,.07)}
+.card,.sim,.value,.stat,.feat,.panel{position:relative}
+.card::after,.sim::after,.value::after,.stat::after,.feat::after,.panel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(340px circle at var(--cx,50%) var(--cy,50%),rgba(227,197,144,.09),transparent 65%)}
+.card:hover::after,.sim:hover::after,.value:hover::after,.stat:hover::after,.feat:hover::after,.panel:hover::after{opacity:1}
+@media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce){#aura,#ring{display:none}}
+
+/* ===== Particle globe of India ===== */
+:root{--spring:cubic-bezier(.3,1.3,.5,1)}
+.globe-wrap{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 45%,#10203d 0%,#0a1324 55%,#070d1a 100%);aspect-ratio:1000/560;min-height:460px}
+.globe-wrap[hidden]{display:none}
+.globe-wrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.globe-wrap canvas.drag{cursor:grabbing}
+.globe-card{position:absolute;left:16px;top:14px;max-width:230px;padding:14px 16px;border-radius:14px;background:rgba(7,13,26,.62);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;gap:4px;font-size:13.5px;color:var(--muted)}
+.globe-card b{font-family:var(--font-display);font-size:28px;font-weight:500;color:var(--ink);line-height:1}
+.globe-card a{color:var(--accent-hi);text-decoration:none;font-weight:600;margin-top:6px}
+.globe-card a:hover{text-decoration:underline}
+.globe-chips{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none}
+.globe-chips button{pointer-events:auto;border:1px solid var(--line);background:rgba(7,13,26,.62);color:var(--muted);padding:6px 12px;border-radius:999px;font:inherit;font-size:12.5px;cursor:pointer;transition:color .2s,background .2s,border-color .2s}
+.globe-chips button:hover{color:var(--ink);border-color:rgba(201,164,106,.5)}
+.globe-chips button[aria-pressed="true"]{color:var(--accent-ink);background:var(--gold-grad);border-color:transparent;font-weight:600}
+.area-tabs{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:700px){.globe-wrap{aspect-ratio:auto;height:480px}.globe-card{max-width:180px;padding:10px 12px}.globe-card b{font-size:22px}}
+
+/* ===== Clutch-style fanned deck ===== */
+.deck{position:relative;height:470px;perspective:1400px;outline:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.deck:focus-visible{box-shadow:0 0 0 2px rgba(201,164,106,.5);border-radius:18px}
+.dcard{position:absolute;left:50%;top:50%;width:280px;height:390px;margin:-195px 0 0 -140px;transform-style:preserve-3d;transform:translate(var(--x,0px),var(--y,0px)) rotate(var(--r,0deg)) scale(var(--s,1));opacity:var(--o,1);z-index:var(--z,1);transition:transform .75s var(--spring),opacity .4s;cursor:pointer}
+.dflip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s var(--spring)}
+.dcard.flipped .dflip{transform:rotateY(180deg)}
+.dface{position:absolute;inset:0;border-radius:20px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid rgba(255,255,255,.12);background:var(--surface);box-shadow:0 26px 50px rgba(0,0,0,.5)}
+.dfront img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dfront::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,26,0) 45%,rgba(7,13,26,.92))}
+.dinfo{position:absolute;left:18px;right:18px;bottom:16px;z-index:2;display:grid;gap:3px}
+.dinfo .price{font-family:var(--font-display);font-size:30px;color:var(--accent-hi);line-height:1}
+.dinfo b{font-size:16px;font-weight:600}
+.dinfo small{color:var(--muted);font-size:12.5px}
+.dtag{position:absolute;left:14px;top:14px;z-index:2;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:rgba(7,13,26,.65);border:1px solid var(--line)}
+.dback{transform:rotateY(180deg);padding:22px 20px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(160deg,#13213d,#0b1426)}
+.dback h3{font-family:var(--font-display);font-size:24px;font-weight:500;line-height:1.1}
+.drow{display:grid;gap:6px;font-size:12.5px;color:var(--muted)}
+.drow div{display:flex;justify-content:space-between;gap:8px}
+.drow b{color:var(--ink);font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.seg i{height:8px;border-radius:3px;background:rgba(255,255,255,.1);transition:background .3s}
+.dcard.flipped .seg i.on{background:var(--gold-grad);transition-delay:calc(var(--i)*80ms + 450ms)}
+.dback .btn{margin-top:auto;align-self:flex-start}
+.deck-ctrl{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap}
+.deck-ctrl .muted{min-width:64px;text-align:center}
+@media (max-width:700px){.deck{height:430px}.dcard{width:236px;height:340px;margin:-170px 0 0 -118px}}
+
+/* ===== Kiln-style cards that open on a spring ===== */
+.kiln{display:flex;gap:10px;height:440px}
+.kiln-card{position:relative;flex:1 1 0;min-width:0;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--surface) var(--img) center/cover;transition:flex-grow .8s var(--spring)}
+.kiln-card.open{flex-grow:4.6}
+.kiln-card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,26,.15),rgba(7,13,26,.78));transition:background .5s}
+.kiln-card:not(.open)::before{background:linear-gradient(180deg,rgba(7,13,26,.5),rgba(7,13,26,.88))}
+.kiln-hit{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;cursor:pointer;z-index:1;color:var(--ink);font:inherit}
+.kiln-hit:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:20px}
+.kiln-tab{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);writing-mode:vertical-rl;rotate:180deg;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);white-space:nowrap;transition:opacity .3s;pointer-events:none}
+.kiln-card.open .kiln-tab{opacity:0}
+.kiln-in{position:absolute;left:26px;bottom:24px;width:340px;max-width:calc(100vw - 80px);display:grid;gap:8px;z-index:2;opacity:0;transform:translateY(14px);transition:opacity .35s,transform .6s var(--spring);pointer-events:none}
+.kiln-card.open .kiln-in{opacity:1;transform:none;transition-delay:.18s}
+.kiln-in small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-hi)}
+.kiln-in b{font-family:var(--font-display);font-size:40px;font-weight:500;line-height:1}
+.kiln-in em{font-style:normal;color:#d8d2c5;font-size:15px}
+.kiln-in .btn{pointer-events:auto;justify-self:start;margin-top:6px;position:relative}
+.kiln-card:not(.open) .kiln-in .btn{pointer-events:none}
+@media (max-width:760px){.kiln{flex-direction:column;height:560px}.kiln-card.open{flex-grow:5}.kiln-tab{writing-mode:horizontal-tb;rotate:none;left:20px;bottom:auto;top:50%;transform:translateY(-50%)}.kiln-in{width:calc(100% - 44px);left:22px}.kiln-in b{font-size:32px}}
+
+/* ===== Morph navbar ===== */
+.nav{position:relative;background:rgba(255,255,255,.035);border:1px solid var(--line);padding:4px;border-radius:999px;gap:2px}
+.nav .nav-hl{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:rgba(201,164,106,.12);opacity:0;pointer-events:none;transition:left .4s var(--spring),width .4s var(--spring),opacity .25s}
+.nav .mtrig{position:relative;font:inherit;background:none;border:0;cursor:pointer;color:var(--muted);font-weight:500;padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;transition:color .15s}
+.nav .mtrig:hover,.nav .mtrig.on,.nav .mtrig[aria-expanded="true"],.nav a[aria-expanded="true"]{color:var(--ink)}
+.nav .mtrig::after{content:"";position:absolute;left:12%;right:12%;bottom:-6px;height:2px;border-radius:2px;background:var(--gold-grad);transform:scaleX(0);transition:transform .3s}
+.nav .mtrig:hover::after,.nav .mtrig.on::after{transform:scaleX(1)}
+.caret{display:inline-block;width:6px;height:6px;margin-left:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);opacity:.7}
+.mshell{position:absolute;z-index:35;left:0;top:70px;width:0;height:0;border-radius:22px;background:rgba(10,17,32,.97);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(201,164,106,.08);overflow:hidden;opacity:0;visibility:hidden;transform:translateY(-8px) scale(.98);transform-origin:50% 0;transition:width .55s var(--spring),height .55s var(--spring),left .55s var(--spring),opacity .25s,transform .45s var(--spring),visibility 0s .3s}
+.mshell.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.mshell.snap{transition:opacity .25s,transform .45s var(--spring)}
+.mp{position:absolute;left:0;top:0;display:grid;grid-template-columns:1fr 1.1fr;gap:14px;padding:14px;box-sizing:border-box;opacity:0;filter:blur(8px);transform:translateX(var(--dx,0));pointer-events:none;transition:opacity .3s,filter .35s,transform .5s var(--spring)}
+.mp.on{opacity:1;filter:none;transform:none;pointer-events:auto}
+.mp.one{grid-template-columns:1fr}
+.mp-list{position:relative;display:grid;gap:2px;align-content:start}
+.mp-hl{position:absolute;left:0;right:0;top:0;height:0;border-radius:12px;background:rgba(201,164,106,.12);opacity:0;transition:top .35s var(--spring),height .35s var(--spring),opacity .2s;pointer-events:none}
+.mp-item{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.mp-item small{color:var(--muted);font-weight:400;font-size:12.5px}
+.mp-pic{position:relative;border-radius:14px;overflow:hidden;min-height:220px;background:#0b1426}
+.mp-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .35s,filter .4s,transform .7s var(--spring)}
+.mp-pic img.sw{opacity:0;filter:blur(10px);transform:scale(1.06)}
+.mp-pic .cap{position:absolute;left:12px;bottom:10px;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(7,13,26,.7)}
+.mp-card{display:block;padding:12px 14px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;transition:background .25s,border-color .25s}
+.mp-card small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;max-height:0;opacity:0;overflow:hidden;transition:max-height .4s var(--spring),opacity .3s,margin .3s}
+.mp-card:hover,.mp-card:focus-visible{background:rgba(201,164,106,.1);border-color:rgba(201,164,106,.4)}
+.mp-card:hover small,.mp-card:focus-visible small{max-height:44px;opacity:1;margin-top:4px}
+.mp-list.cards{gap:8px}
+.nb{display:grid;gap:22px;padding:24px}
+.nb-cat h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-hi);font-family:var(--font-body);font-weight:600;margin-bottom:6px}
+.nb-row{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}
+.nb-row:first-of-type{border-top:0}
+.nb-row b{font-weight:500}
+.nb-row .d{color:var(--muted);font-size:13.5px;white-space:nowrap}
+.nb-row a{color:var(--accent-hi);text-decoration:none;font-size:13.5px;white-space:nowrap}
+.nb-row a:hover{text-decoration:underline}
+.nb-note{color:var(--muted);font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+@media (max-width:600px){.nb-row{grid-template-columns:1fr auto}.nb-row .d{grid-column:1}.nb-row a{grid-row:1;grid-column:2}}
+/* Compare is a core feature: make it a clear button on every card */
+.cmp-toggle{padding:7px 14px;border:1px solid rgba(201,164,106,.5);border-radius:999px;color:var(--accent-hi);transition:background .2s,color .2s}
+.cmp-toggle:hover{background:rgba(201,164,106,.1)}
+.cmp-toggle:has(input:checked){background:var(--gold-grad);color:var(--accent-ink);border-color:transparent;font-weight:600}
+.cmp-toggle:has(input:checked) input{accent-color:#1a1305}
+#p-wish[aria-pressed="true"]{color:var(--accent-hi);border-color:rgba(201,164,106,.6);background:rgba(201,164,106,.1)}
+/* ===== Spotlight carousel (shingled photo frames) ===== */
+.spot{display:flex;height:380px;padding:0 24px 0 56px;align-items:stretch;outline:0}
+.spot-f{position:relative;flex:0 0 74px;margin:0 0 0 -30px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.14);box-shadow:-12px 0 26px rgba(0,0,0,.45);background:#0b1426;cursor:pointer;z-index:var(--z,1);transition:flex-basis .75s var(--spring)}
+.spot-f:first-child{margin-left:0}
+.spot-f.on{flex-basis:min(600px,62%);cursor:default}
+.spot-f img{position:absolute;top:0;left:50%;height:100%;width:auto;min-width:100%;transform:translateX(-50%);filter:brightness(.55) saturate(.8);transition:filter .5s}
+.spot-f.on img{filter:none}
+.spot-f figcaption{position:absolute;left:18px;right:18px;bottom:16px;font-family:var(--font-display);font-size:26px;line-height:1.1;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .6s var(--spring);text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.spot-f.on figcaption{opacity:1;transform:none;transition-delay:.2s}
+.spot-f::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(7,13,26,.75));pointer-events:none;opacity:0;transition:opacity .4s}
+.spot-f.on::after{opacity:1}
+.spot-f:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media (max-width:700px){.spot{height:300px;padding:0 10px 0 30px}.spot-f{flex-basis:44px;margin-left:-18px}.spot-f.on{flex-basis:68%}.spot-f figcaption{font-size:20px}}
+
+/* ===== Graphite mesh background + contact column ===== */
+.mesh{position:absolute;inset:0;overflow:hidden;background:#0b0c10;z-index:0}
+.mesh::before,.mesh::after{content:"";position:absolute;inset:-35%;filter:blur(34px)}
+.mesh::before{background:radial-gradient(38% 48% at 22% 30%,rgba(205,210,220,.17),transparent 70%),radial-gradient(34% 44% at 76% 24%,rgba(125,131,143,.24),transparent 70%),radial-gradient(44% 48% at 58% 82%,rgba(172,178,190,.14),transparent 70%);animation:meshA 24s ease-in-out infinite alternate}
+.mesh::after{background:radial-gradient(40% 40% at 82% 72%,rgba(222,226,234,.10),transparent 70%),radial-gradient(44% 44% at 14% 82%,rgba(92,98,110,.26),transparent 70%);animation:meshB 30s ease-in-out infinite alternate}
+@keyframes meshA{to{transform:translate3d(6%,4%,0) rotate(8deg) scale(1.08)}}
+@keyframes meshB{to{transform:translate3d(-7%,-3%,0) rotate(-9deg) scale(1.1)}}
+.contact{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);margin:40px 0;display:grid;grid-template-columns:1.2fr 1fr;min-height:430px}
+.contact>*{position:relative;z-index:1}
+.contact .mesh{position:absolute;z-index:0}
+.contact-l{padding:48px 44px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.2px);background-size:24px 24px;-webkit-mask-image:none}
+.contact-l h2{font-size:clamp(48px,7vw,92px);line-height:.95;font-weight:400}
+.contact-l p{color:var(--muted);max-width:360px}
+.contact-r{padding:44px 40px;display:grid;align-content:center;position:relative}
+.contact-r .bloom{position:absolute;right:-60px;top:20%;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(227,197,144,.28),rgba(111,155,196,.12) 55%,transparent 72%);filter:blur(30px);z-index:-1;animation:bloom 12s ease-in-out infinite alternate}
+@keyframes bloom{to{transform:translate(-50px,70px) scale(1.15)}}
+.crow{padding:18px 0;border-top:1px solid rgba(255,255,255,.1);display:grid;gap:4px}
+.crow:first-of-type{border-top:0}
+.crow small{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.crow b{font-weight:500;font-size:18px}
+@media (max-width:800px){.contact{grid-template-columns:1fr}.contact-l{padding:34px 24px 10px}.contact-r{padding:10px 24px 30px}}
+@media (prefers-reduced-motion:reduce){.mesh::before,.mesh::after,.contact-r .bloom{animation:none}}
+@media (max-width:900px){.nav{border-radius:18px}}
+@media (prefers-reduced-motion:reduce){.dcard,.dflip,.kiln-card,.kiln-in,.mshell,.mp,.nav .nav-hl{transition-duration:.01s!important;transition-delay:0s!important}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#home" aria-label="Ghar360 home">
-      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M6 17 17 7l11 10v11H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 28V20h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 12c4-7 26-7 30 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>
-      <span class="word"><b>GHAR</b><small>360 · LUXURY</small></span>
+      <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d9a8"/><stop offset=".55" stop-color="#c9a46a"/><stop offset="1" stop-color="#a07a3f"/></linearGradient></defs><path d="M38.5 16A18 18 0 1 0 40 22" fill="none" stroke="url(#lg)" stroke-width="2.2" stroke-linecap="round"/><path d="M34.8 10.6l4.4 5.6-6.9 1.2" fill="none" stroke="url(#lg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 24.5 22 16.8l8.5 7.7" fill="none" stroke="url(#lg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.8 23v7.7h12.4V23" fill="none" stroke="url(#lg)" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 30.7v-4.4a2 2 0 0 1 4 0v4.4" fill="url(#lg)"/></svg>
+      <span class="word"><b>GHAR<i>360</i></b><small>LUXURY HOMES · INDIA</small></span>
     </a>
-    <nav class="nav" aria-label="Main">
+    <nav class="nav" id="mainNav" aria-label="Main">
+      <span class="nav-hl" aria-hidden="true"></span>
       <a href="#home" data-nav="home">Home</a>
-      <a href="#browse" data-nav="browse">Find homes</a>
-      <a href="#rera" data-nav="rera">Bengaluru RERA</a>
-      <a href="#saved" data-nav="saved">Saved</a>
+      <a href="#browse" data-nav="browse" data-panel="homes" aria-haspopup="true" aria-expanded="false">Find homes<i class="caret"></i></a>
+      <button type="button" class="mtrig" data-panel="cities" aria-haspopup="true" aria-expanded="false">Cities<i class="caret"></i></button>
+      <button type="button" class="mtrig" id="toolsTrig" data-panel="tools" aria-haspopup="true" aria-expanded="false">Tools<i class="caret"></i></button>
       <a href="#compare" data-nav="compare">Compare<span class="pill" id="cmpCount" hidden>0</span></a>
       <a href="#visits" data-nav="visits" data-role="buyer">My visits</a>
       <a href="#owner" data-nav="owner" data-role="owner">Owner dashboard</a>
@@ -529,13 +689,14 @@ const state = {
   user: saved?.user || null,
   hidden: saved?.hidden || [],
   reports: saved?.reports || [],
+  geo: saved?.geo || {},
   filters: {q:"",city:"",budget:"",bhk:"",type:"",sort:"new"},
   ownerView: "Priya Sharma",
   draftPhotos: [],
   lastBooking: null
 };
 function persist(){
-  try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs,user:state.user,hidden:state.hidden,reports:state.reports})); return true; }
+  try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs,user:state.user,hidden:state.hidden,reports:state.reports,geo:state.geo})); return true; }
   catch(e){ return false; }
 }
 const allProps = () => SAMPLE.concat(state.userProps);
@@ -994,6 +1155,7 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange", route);
+document.querySelector(".brand").addEventListener("click", e => { if ((location.hash || "#home") === "#home"){ e.preventDefault(); route(); } });
 
 /* ---------- Compare state ---------- */
 function toggleCompare(id, on){
@@ -1115,7 +1277,7 @@ function renderProperty(app, id){
   <div class="p-head">
     <div><span class="eyebrow">${esc(p.type)} · For sale</span><h1 style="margin-top:10px">${esc(p.title)}</h1><p class="loc">${esc(p.locality)}, ${esc(p.city)} · ${p.bhk} BHK · <span class="num">${p.sqft.toLocaleString("en-IN")}</span> sq ft</p></div>
     <div class="p-price"><div class="price num">${fmtPrice(p.price)}</div><div class="ppsf num">${inr(ppsf(p))} per sq ft</div>
-      <div class="p-actions"><button class="btn" type="button" id="p-cmp">${inCmp?"✓ In compare":"+ Add to compare"}</button><button class="btn cta" type="button" data-jump="visit">Book a visit</button></div></div>
+      <div class="p-actions"><button class="btn" type="button" id="p-wish" aria-pressed="${state.favs.includes(p.id)}">${state.favs.includes(p.id)?"♥ In wishlist":"♡ Add to wishlist"}</button><button class="btn" type="button" id="p-cmp">${inCmp?"✓ In compare":"+ Add to compare"}</button><button class="btn cta" type="button" data-jump="visit">Book a visit</button></div></div>
   </div>
   <div class="gallery" id="gallery" tabindex="0" aria-roledescription="carousel" aria-label="Photos">
     <div class="track" id="track">${gal.map((g,i)=>`<div class="slide" aria-label="${i+1} of ${gal.length}"><img src="${g.src}" alt="${esc(g.cap)}"><span class="cap">${esc(g.cap)}</span></div>`).join("")}</div>
@@ -1191,10 +1353,16 @@ function renderProperty(app, id){
     </div>
   </section>
 
+  <section class="section" id="rooms">
+    <div class="section-head"><div><span class="eyebrow">Room by room</span><h2 style="margin-top:8px">Walk through this home</h2><p>Move your mouse (or tap) along the photos. The one you choose opens up.</p></div></div>
+    <div class="spot" id="spot" role="group" aria-label="Photos of this home">${galleryFor(p).map(x => `<figure class="spot-f" tabindex="0"><img src="${x.src}" alt="${esc(x.cap)}" loading="lazy"><figcaption>${esc(x.cap)}</figcaption></figure>`).join("")}</div>
+  </section>
+
   <section class="section" id="area">
     <div class="section-head"><div><span class="eyebrow">Neighbourhood</span><h2 style="margin-top:8px">Explore the Area</h2></div></div>
     <div class="area-grid">
       <div class="area-top"><div><div class="where">${esc(p.locality)}, ${esc(p.city)}, India</div><a class="gm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.locality+", "+p.city+", India")}" target="_blank" rel="noopener">View on Google Maps <span aria-hidden="true">↗</span></a></div></div>
+      <div class="area-tabs" role="group" aria-label="Choose a map"><button type="button" class="chip" data-tab="map" aria-pressed="true">Area map</button><button type="button" class="chip" data-tab="globe" aria-pressed="false">India map</button></div>
       <button class="req-btn" type="button" id="reqBtn" aria-expanded="false">Request exact location</button>
       <form class="req-form" id="reqForm" hidden novalidate>
         <p>For privacy the map shows an approximate area. ${esc(p.owner)} will share the exact address after you send this request.</p>
@@ -1208,8 +1376,11 @@ function renderProperty(app, id){
         <div class="map-ctrl zoom"><button type="button" id="mapIn" aria-label="Zoom in">+</button><button type="button" id="mapOut" aria-label="Zoom out">−</button></div>
         <span class="map-note">Approximate area · illustrative map</span>
       </div>
+      <div class="globe-wrap" id="globeBox" hidden>${globeHtml()}</div>
     </div>
   </section>
+
+  ${nearbyHtml(p)}
 
   <section class="section" id="similar" style="border-bottom:0">
     <div class="sim-head"><div><span class="eyebrow">You may also like</span><h2 style="margin-top:8px">Similar Properties Nearby</h2></div>
@@ -1228,6 +1399,10 @@ function renderProperty(app, id){
 
   // Jump links
   app.addEventListener("click", e => { const j = e.target.closest("[data-jump]"); if (j) document.getElementById(j.dataset.jump).scrollIntoView({behavior:"smooth"}); });
+  $("#p-wish").onclick = () => { const on = !state.favs.includes(p.id);
+    state.favs = on ? state.favs.concat(p.id) : state.favs.filter(x => x !== p.id); persist(); cloud.fav(p.id, on);
+    $("#p-wish").setAttribute("aria-pressed", on); $("#p-wish").textContent = on ? "♥ In wishlist" : "♡ Add to wishlist";
+    toast(on ? `Added to your wishlist. <a href="#saved" style="font-weight:700">Open wishlist</a>` : "Removed from your wishlist."); };
   $("#p-cmp").onclick = () => { const on = !state.compare.includes(p.id); if (toggleCompare(p.id,on)){ $("#p-cmp").textContent = on ? "✓ In compare" : "+ Add to compare"; toast(on ? `Added to compare. <a href="#compare" style="font-weight:700">Open compare</a>` : "Removed from compare."); } };
 
   // Floor plan
@@ -1319,6 +1494,14 @@ function renderProperty(app, id){
     if (ph.length !== 10) return er.textContent = "Enter a 10-digit mobile number.";
     er.textContent = ""; $("#reqForm").hidden = true; $("#reqBtn").setAttribute("aria-expanded", false);
     toast(`Request sent. ${esc(p.owner)} will share the exact address on ${esc(ph)}.`);
+  });
+  mountSpot($("#spot")); mountNearby(p);
+  let globeOn = false;
+  $$(".area-tabs [data-tab]").forEach(b => b.onclick = () => {
+    const g = b.dataset.tab === "globe";
+    $$(".area-tabs [data-tab]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("#map").hidden = g; $("#globeBox").hidden = !g;
+    if (g && !globeOn){ globeOn = true; mountGlobe($("#globeBox"), p.city, p.id); }
   });
   let zoom = 1; const mg = $("#mapG");
   const setZoom = z => { zoom = Math.max(0.8, Math.min(2.2, z)); mg.style.transform = `scale(${zoom})`; };
@@ -1459,6 +1642,7 @@ function renderList(app){
         <div class="field"><label for="l-tour">Kuula or Momento360 tour link</label><input class="input" id="l-tour" type="url" placeholder="https://kuula.co/share/…" value="${esc(d.tourUrl)}"><span class="muted" style="font-size:13px">Take 360° photos with your phone in Kuula or Momento360 (both free) and paste the share link. Buyers also get the generated preview tour.</span></div></div>
       <p class="err" id="l-err" role="alert"></p>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn cta" type="submit">Publish listing</button><button class="btn ghost" type="button" id="l-sample">Fill with sample details</button></div>
+      <p class="muted" style="font-size:13px;margin-top:10px">After you publish, we look up the location and show buyers the distance to the nearest metro, bus stops, hospitals, schools and famous landmarks.</p>
     </form>
     <aside class="preview" aria-label="Live preview">
       <div><span class="lbl">Preview of your listing card</span><div id="pvCard" style="margin-top:10px"></div></div>
@@ -1516,6 +1700,7 @@ function renderList(app){
     const id = "u"+Date.now();
     const p = {id,title:d.title.trim(),city:d.city,locality:d.locality.trim(),price:+d.price,sqft:+d.sqft,bhk:+d.bhk,type:d.type,floor:d.floor.trim(),facing:d.facing,age:d.age.trim(),owner:d.owner.trim()||"You",pal:d.pal,amenities:d.amenities,desc:d.desc.trim(),tourUrl:d.tourUrl,photos:state.draftPhotos.slice(),created:Date.now()};
     state.userProps.push(p);
+    lookupNearby(p).catch(() => {});
     const ok = persist();
     state.draft = null; state.draftPhotos = []; state.ownerView = p.owner;
     location.hash = "#property-"+id;
@@ -1600,20 +1785,32 @@ function renderHome(app){
     <span class="eyebrow">${who}</span><h2 style="font-size:30px">${title}</h2>
     <ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:6px">${steps.map(x=>`<li>${x}</li>`).join("")}</ol>
     <a class="btn cta" href="${href}" style="margin-top:auto;align-self:flex-start">${btn} <span class="arrow">→</span></a></div>`;
-  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360</span><h1 style="margin-top:8px">What would you like to do?</h1><p>Choose one. Each section is its own set of simple pages.</p></div></div>
+  const feat = liveProps().slice(0,5);
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360 · India</span><h1 style="margin-top:8px">Homes across India</h1><p>Zoom into a city, then tap a home to open it.</p></div></div>
+  <div class="globe-wrap" id="homeGlobe">${globeHtml()}</div>
+  <section class="section" aria-label="Featured homes">
+    <div class="section-head"><div><span class="eyebrow">Featured</span><h2 style="margin-top:8px">Deal through our favourites</h2><p>Tap a side card to bring it forward. Tap the front card, or press View details, to see the numbers.</p></div></div>
+    ${deckHtml(feat)}
+  </section>
+  <section class="section" aria-label="Browse by type">
+    <div class="section-head"><div><span class="eyebrow">Find your home</span><h2 style="margin-top:8px">Look for your next home</h2><p>Pick the kind of home you want. Each card shows what is available and where.</p></div></div>
+    ${kilnHtml()}
+  </section>
+  <div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360</span><h2 style="margin-top:8px">What would you like to do?</h2><p>Choose one. Each section is its own set of simple pages.</p></div></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));padding-top:6px;margin-bottom:40px">
     ${tile("buyer","I want a home","Buyer",["Search and filter homes","Look at photos, floor plan and 360° tour","Save or compare, then ask for a visit"],"Find homes","#browse")}
     ${tile("owner","I have a property","Owner / agent",["Sign in and add your property","Upload photos","Accept or decline visit requests"],"Owner area","#owner")}
     ${tile("admin","I manage the site","Admin",["See reported listings","Check the details","Hide or restore a listing"],"Admin area","#admin")}
   </div>`;
+  mountGlobe($("#homeGlobe"), null); mountDeck($("#deck"), feat); mountKiln($("#kiln"));
 }
 
 /* ---------- Supabase (optional) ----------
    Leave both values empty to run fully in the browser.
    To use the database: run supabase/schema.sql and supabase/seed.sql, then paste
    the Project URL and anon key from Supabase > Project Settings > API. */
-const SUPABASE_URL = "";
-const SUPABASE_ANON_KEY = "";
+const SUPABASE_URL = "https://wjaqxkuvlnxvpiotoykg.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndqYXF4a3V2bG54dnBpb3RveWtnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODUyMjMsImV4cCI6MjExMDY2MTIyM30.yJ0UJRuQ50tPQUtR_srW7O3dFNIYIEHUfyJgarwmp2A";
 const cloud = {
   on: !!(SUPABASE_URL && SUPABASE_ANON_KEY),
   warned: false,
@@ -1678,7 +1875,7 @@ const cloud = {
     }
   },
   async sendBooking(b){
-    if (!this.on || !this.isSample(b.propId)) return;
+    if (!this.on || !this.session || !this.isSample(b.propId)) return;   // the database only accepts requests from signed-in buyers
     const rows = await this.req("POST","visit_requests",{property_id:this.uid(b.propId),buyer_id:this.session?this.session.user.id:null,buyer_name:b.name,buyer_phone:b.phone,visit_date:b.date,visit_time:b.time,mode:b.mode==="Video call"?"video_call":"in_person",note:b.note||null,status:"requested"},"return=representation");
     if (rows && rows[0]){ b.cloudId = rows[0].id; persist(); }
   },
@@ -1689,13 +1886,14 @@ const cloud = {
     else this.req("DELETE","favourites?user_id=eq."+uid+"&property_id=eq."+pid);
   },
   setStatus(b, s){ if (this.on && b.cloudId) this.req("PATCH","visit_requests?id=eq."+b.cloudId,{status:this.st[s],decided_at:new Date().toISOString()}); },
-  report(propId, by){ if (this.on && this.isSample(propId)) this.req("POST","listing_reports",{property_id:this.uid(propId),reporter_id:this.session?this.session.user.id:null,reporter_label:by}); },
+  report(propId, by){ if (this.on && this.session && this.isSample(propId)) this.req("POST","listing_reports",{property_id:this.uid(propId),reporter_id:this.session?this.session.user.id:null,reporter_label:by}); },
   hide(propId, on){ if (this.on && this.isSample(propId)) this.req("PATCH","properties?id=eq."+this.uid(propId),{is_hidden:on}); },
   async pull(){
     if (!this.on) return;
+    const signedIn = !!this.session;   // private tables are only readable after sign-in
     const [v, r, h] = await Promise.all([
-      this.req("GET","visit_requests?select=*&order=created_at.desc&limit=200"),
-      this.req("GET","listing_reports?select=property_id,reporter_label&status=eq.open&limit=500"),
+      signedIn ? this.req("GET","visit_requests?select=*&order=created_at.desc&limit=200") : null,
+      signedIn && state.user && state.user.role === "admin" ? this.req("GET","listing_reports?select=property_id,reporter_label&status=eq.open&limit=500") : null,
       this.req("GET","properties?select=id&is_hidden=eq.true")
     ]);
     if (this.session){
@@ -1824,11 +2022,402 @@ document.addEventListener("click", e => {
   new MutationObserver(scan).observe(document.body, {childList:true, subtree:true}); scan();
 })();
 
+/* ================= Shared helpers ================= */
+const liveProps = () => allProps().filter(p => !state.hidden.includes(p.id));
+function goBrowse(o){
+  const f = state.filters; f.q = ""; f.budget = ""; f.bhk = ""; f.city = o.city || ""; f.type = o.type || "";
+  if ((location.hash || "#home") === "#browse") route(); else location.hash = "#browse";
+}
+
+/* ================= Zoomable dotted map of India ================= */
+const CITY_GEO = {"Mumbai":[72.88,19.07],"Bengaluru":[77.59,12.97],"Pune":[73.86,18.52],"Hyderabad":[78.48,17.38],"Delhi NCR":[77.21,28.61],"Chennai":[80.27,13.08]};
+const INDIA = [[74.4,37.0],[75.9,36.6],[77.8,35.5],[78.9,34.3],[78.7,33.0],[79.2,32.4],[78.4,31.3],[79.1,30.6],[80.2,30.4],[80.6,29.8],[80.1,28.8],[81.3,28.2],[82.5,27.6],[84.0,27.3],[85.2,26.7],[86.9,26.4],[88.1,26.4],[88.2,27.9],[88.9,27.2],[89.9,28.2],[91.7,27.8],[92.6,28.2],[94.2,29.2],[95.9,29.3],[97.3,28.3],[96.2,27.3],[95.2,26.1],[94.6,24.6],[93.3,23.0],[92.5,22.0],[92.3,23.7],[91.6,24.1],[90.7,25.1],[89.9,25.3],[89.1,26.3],[88.5,25.3],[88.7,24.2],[88.8,22.6],[87.6,21.5],[86.9,21.2],[86.8,20.2],[85.7,19.7],[84.8,19.2],[83.5,18.1],[82.3,16.7],[81.2,16.2],[80.3,15.5],[80.1,13.8],[80.3,12.4],[79.8,10.9],[79.8,10.3],[79.2,9.3],[78.2,8.9],[77.5,8.1],[76.9,8.1],[76.4,9.2],[75.8,11.2],[74.8,12.9],[74.2,14.8],[73.7,16.0],[73.3,17.6],[72.8,19.0],[72.8,20.4],[72.6,21.3],[72.7,21.9],[72.2,21.5],[71.0,20.8],[70.2,21.2],[69.0,22.3],[69.5,22.8],[70.4,22.9],[68.8,23.3],[68.2,23.7],[68.8,24.3],[69.9,24.2],[70.5,24.4],[71.1,24.4],[70.0,25.9],[70.2,27.0],[70.5,28.0],[71.9,28.2],[72.9,29.1],[73.9,29.9],[74.6,31.0],[74.5,32.2],[75.4,32.8],[74.1,33.9],[73.8,34.5],[74.5,35.5]];
+const KC = Math.cos(22*Math.PI/180);
+function inIndia(x, y){
+  if (x < 68 || x > 97.4 || y < 8 || y > 37.1) return false;
+  let c = false;
+  for (let i = 0, j = INDIA.length-1; i < INDIA.length; j = i++){ const a = INDIA[i], b = INDIA[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1]) + a[0]) c = !c; }
+  return c;
+}
+/* Approximate spot for each home: around its city centre (the sample homes have no exact coordinates). */
+function propGeo(p){
+  const g0 = state.geo && state.geo[p.id]; if (g0 && !g0.approx) return [g0.lon, g0.lat];
+  const b = CITY_GEO[p.city]; if (!b) return null;
+  let h = 0; for (const ch of String(p.locality)) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  let h2 = 0; for (const ch of String(p.id)) h2 = (h2*17 + ch.charCodeAt(0)) >>> 0;
+  const a = (h % 360) * Math.PI/180, r = 0.05 + ((h >>> 9) % 100)/100 * 0.12;
+  return [b[0] + Math.cos(a)*r/KC + ((h2 % 7) - 3)*0.004, b[1] + Math.sin(a)*r + (((h2 >>> 3) % 7) - 3)*0.004];
+}
+function globeHtml(){
+  return `<canvas tabindex="0" role="img" aria-label="Dotted map of India with homes. Drag to move, use plus and minus to zoom, click a home to see it."></canvas>
+  <div class="globe-card" aria-live="polite"></div>
+  <div class="map-ctrl zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="home" aria-label="Show all of India" style="font-size:16px">⌂</button></div>
+  <div class="globe-chips">${Object.keys(CITY_GEO).map(c => `<button type="button" data-city="${c}" aria-pressed="false">${c}</button>`).join("")}</div>`;
+}
+function mountGlobe(root, focus, focusId){
+  if (!root) return;
+  const cv = root.querySelector("canvas"), ctx = cv.getContext("2d"), card = root.querySelector(".globe-card"), chips = [...root.querySelectorAll("[data-city]")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W = 0, H = 0, dpr = 1, cLon = 80.2, cLat = 22.3, S = 10, S0 = 10, vis = true, dirty = true, active = false, anim = null, hits = [], sel = focusId || null, first = true;
+  const MAXS = 4200;
+  const sx = lon => W/2 + (lon - cLon)*KC*S, sy = lat => H/2 - (lat - cLat)*S;
+  const unx = x => cLon + (x - W/2)/(KC*S), uny = y => cLat - (y - H/2)/S;
+  const items = () => liveProps().map(p => ({p, g: propGeo(p)})).filter(x => x.g);
+  const clampC = () => { cLon = Math.max(66, Math.min(98, cLon)); cLat = Math.max(5, Math.min(38, cLat)); };
+  const showCard = () => {
+    const it = sel && items().find(x => x.p.id === sel);
+    chips.forEach(b => b.setAttribute("aria-pressed", "false"));
+    if (it){ const p = it.p;
+      card.innerHTML = `<img src="${coverFor(p)}" alt="" style="width:100%;height:88px;object-fit:cover;border-radius:10px"><b style="font-size:20px">${fmtPrice(p.price)}</b><span>${esc(p.title)}</span><span>${esc(p.locality)}, ${esc(p.city)}</span><a href="#property-${p.id}">View home →</a>`;
+    } else {
+      const n = liveProps().length;
+      card.innerHTML = `<b>India</b><span>${n} ${n===1?"home":"homes"} in ${Object.keys(CITY_GEO).length} cities</span><span>Zoom in to see each home. Drag to move. Click the map, then scroll to zoom.</span>`;
+    }
+  };
+  const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; if (!W) return; cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+    S0 = Math.min(H*0.95/26, W*0.9/(29*KC)); if (first){ first = false; S = S0; if (focusId){ const it = items().find(x => x.p.id === focusId); if (it){ cLon = it.g[0]; cLat = it.g[1]; S = 1800; } else if (focus && CITY_GEO[focus]){ cLon = CITY_GEO[focus][0]; cLat = CITY_GEO[focus][1]; S = 1800; } } showCard(); } dirty = true; };
+  new ResizeObserver(resize).observe(cv); resize();
+  new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) dirty = true; }).observe(cv);
+  const flyTo = (lon, lat, s, ms = 800) => { s = Math.max(S0*0.8, Math.min(MAXS, s)); if (reduce){ cLon = lon; cLat = lat; S = s; dirty = true; return; } anim = {t0: performance.now(), ms, a: [cLon, cLat, Math.log(S)], b: [lon, lat, Math.log(s)]}; };
+  const zoomAt = (mx, my, f) => { const lon = unx(mx), lat = uny(my); S = Math.max(S0*0.8, Math.min(MAXS, S*f)); cLon = lon - (mx - W/2)/(KC*S); cLat = lat + (my - H/2)/S; clampC(); dirty = true; };
+  const flyFit = mem => {
+    let a = 999, b = -999, c = 999, d = -999; mem.forEach(m => { a = Math.min(a, m.g[0]); b = Math.max(b, m.g[0]); c = Math.min(c, m.g[1]); d = Math.max(d, m.g[1]); });
+    const fit = Math.min(W*0.55/(((b-a)+0.04)*KC), H*0.5/((d-c)+0.04));
+    flyTo((a+b)/2, (c+d)/2, Math.max(fit, S*1.7));
+  };
+  chips.forEach(b => b.onclick = () => { const g = CITY_GEO[b.dataset.city]; sel = null; showCard(); chips.forEach(x => x.setAttribute("aria-pressed", x === b)); flyTo(g[0], g[1], 1800); });
+  root.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const z = b.dataset.z; if (z === "home") { sel = null; showCard(); flyTo(80.2, 22.3, S0); } else flyTo(cLon, cLat, S*(z === "in" ? 2 : 0.5), 450); });
+  // pointer: drag to move, two fingers to pinch, click a pin
+  const ptrs = new Map(); let moved = 0, pd = 0;
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); active = true; anim = null; moved = 0; chips.forEach(b => b.setAttribute("aria-pressed", "false"));
+    if (ptrs.size === 2){ const [p1, p2] = [...ptrs.values()]; pd = Math.hypot(p1[0]-p2[0], p1[1]-p2[1]); } else cv.classList.add("drag"); });
+  cv.addEventListener("pointermove", e => { if (!ptrs.has(e.pointerId)) return;
+    const o = ptrs.get(e.pointerId), dx = e.clientX - o[0], dy = e.clientY - o[1]; ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+    if (ptrs.size === 2){ const [p1, p2] = [...ptrs.values()], nd = Math.hypot(p1[0]-p2[0], p1[1]-p2[1]), r = cv.getBoundingClientRect(); if (pd) zoomAt((p1[0]+p2[0])/2 - r.left, (p1[1]+p2[1])/2 - r.top, nd/pd); pd = nd; }
+    else { cLon -= dx/(KC*S); cLat += dy/S; clampC(); dirty = true; } });
+  const up = e => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (!ptrs.size) cv.classList.remove("drag");
+    if (moved < 6 && e.type === "pointerup"){ const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      const h = hits.find(k => mx >= k.x0 && mx <= k.x1 && my >= k.y0 && my <= k.y1);
+      if (h && h.type === "p"){ sel = h.p.id; showCard(); dirty = true; }
+      else if (h && h.type === "c") flyFit(h.mem); } };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("dblclick", e => { const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); });
+  cv.addEventListener("wheel", e => { if (!active && !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY*(e.ctrlKey ? 0.01 : 0.0016))); }, {passive:false});
+  root.addEventListener("pointerleave", () => { active = false; });
+  cv.addEventListener("keydown", e => { const k = e.key; if (k === "+" || k === "=") zoomAt(W/2, H/2, 1.5); else if (k === "-") zoomAt(W/2, H/2, 1/1.5); else if (k === "ArrowLeft") cLon -= 40/(KC*S); else if (k === "ArrowRight") cLon += 40/(KC*S); else if (k === "ArrowUp") cLat += 40/S; else if (k === "ArrowDown") cLat -= 40/S; else return; e.preventDefault(); clampC(); dirty = true; });
+
+  function draw(){
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+    // dotted map: the dots get finer as you zoom in
+    const j = Math.floor(Math.log2(0.5*S/7)), d = 0.5*Math.pow(2, -j);
+    const gx0 = Math.floor(unx(0)*KC/d) - 1, gx1 = Math.ceil(unx(W)*KC/d) + 1, gy0 = Math.floor(uny(H)/d) - 1, gy1 = Math.ceil(uny(0)/d) + 1;
+    const sz = Math.max(1.5, Math.min(3.4, d*S*0.3));
+    ctx.fillStyle = "rgb(227,197,144)";
+    for (let gy = gy0; gy <= gy1; gy++){
+      const lat = gy*d, y = sy(lat), off = (gy & 1) ? d/2 : 0;
+      for (let gx = gx0; gx <= gx1; gx++){
+        const lon = (gx*d + off)/KC, inside = inIndia(lon, lat);
+        ctx.globalAlpha = inside ? 0.9 : 0.07; const s2 = inside ? sz : 1.2;
+        ctx.fillRect(sx(lon) - s2/2, y - s2/2, s2, s2);
+      }
+    }
+    ctx.globalAlpha = 1;
+    // homes: grouped into numbered bubbles when close together, single price tags when zoomed in
+    hits = [];
+    const pts = items().map(it => ({...it, x: sx(it.g[0]), y: sy(it.g[1])})).filter(q => q.x > -60 && q.x < W+60 && q.y > -60 && q.y < H+60);
+    const used = new Set(), groups = [];
+    pts.forEach(q => { if (used.has(q)) return; const g = [q]; used.add(q); pts.forEach(o => { if (!used.has(o) && Math.hypot(o.x-q.x, o.y-q.y) < 38){ used.add(o); g.push(o); } }); groups.push(g); });
+    ctx.textBaseline = "alphabetic";
+    groups.forEach(g => {
+      const x = g.reduce((a, q) => a + q.x, 0)/g.length, y = g.reduce((a, q) => a + q.y, 0)/g.length;
+      if (g.length > 1){
+        const r = 15 + Math.min(8, g.length);
+        ctx.fillStyle = "rgba(227,197,144,.18)"; ctx.beginPath(); ctx.arc(x, y, r + 7, 0, 6.2832); ctx.fill();
+        const gr = ctx.createLinearGradient(x, y-r, x, y+r); gr.addColorStop(0, "#e3c590"); gr.addColorStop(1, "#a98147");
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#1a1305"; ctx.font = "700 14px Figtree,sans-serif"; ctx.textAlign = "center"; ctx.fillText(g.length, x, y + 5);
+        const names = [...new Set(g.map(q => q.p.city))]; const lab = names.slice(0,2).join(", ") + (names.length > 2 ? "…" : "");
+        ctx.font = "500 12px Figtree,sans-serif"; ctx.fillStyle = "rgba(7,13,26,.8)"; ctx.fillText(lab, x+1, y + r + 17); ctx.fillStyle = "rgba(242,237,227,.95)"; ctx.fillText(lab, x, y + r + 16);
+        hits.push({type:"c", mem:g, x0:x-r-6, x1:x+r+6, y0:y-r-6, y1:y+r+6});
+      } else {
+        const p = g[0].p, on = p.id === sel, t = fmtPrice(p.price);
+        ctx.font = "600 12.5px Figtree,sans-serif"; const w = ctx.measureText(t).width + 18, h = 26, bx = x - w/2, by = y - h - 12;
+        ctx.fillStyle = "rgba(227,197,144,.22)"; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x-6, by+h-1); ctx.lineTo(x, y-3); ctx.lineTo(x+6, by+h-1); ctx.closePath(); ctx.fillStyle = on ? "#e3c590" : "rgba(10,17,32,.95)"; ctx.fill();
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 13); else ctx.rect(bx, by, w, h);
+        ctx.fillStyle = on ? "#e3c590" : "rgba(10,17,32,.95)"; ctx.fill(); ctx.strokeStyle = on ? "#fff3d6" : "rgba(227,197,144,.7)"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = on ? "#1a1305" : "#f2ede3"; ctx.textAlign = "center"; ctx.fillText(t, x, by + 17);
+        ctx.fillStyle = on ? "#fff3d6" : "#e3c590"; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 6.2832); ctx.fill();
+        if (S > 600 || on){ ctx.font = "500 11.5px Figtree,sans-serif"; ctx.fillStyle = "rgba(7,13,26,.85)"; ctx.fillText(p.locality, x+1, y + 19); ctx.fillStyle = "rgba(242,237,227,.92)"; ctx.fillText(p.locality, x, y + 18); }
+        hits.push({type:"p", p, x0:bx-3, x1:bx+w+3, y0:by-3, y1:y+6});
+      }
+    });
+    ctx.textAlign = "start";
+  }
+  function frame(t){
+    if (!cv.isConnected) return;
+    requestAnimationFrame(frame);
+    if (!vis || !W) return;
+    if (anim){ let k = Math.min(1, (t - anim.t0)/anim.ms); k = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+      cLon = anim.a[0] + (anim.b[0]-anim.a[0])*k; cLat = anim.a[1] + (anim.b[1]-anim.a[1])*k; S = Math.exp(anim.a[2] + (anim.b[2]-anim.a[2])*k); if (k >= 1) anim = null; dirty = true; }
+    if (dirty){ dirty = false; draw(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ================= Clutch-style deck of featured homes ================= */
+function deckHtml(items){
+  const avg = liveProps().reduce((a,p) => a + ppsf(p), 0) / Math.max(1, liveProps().length);
+  const segs = n => Array.from({length:10}, (_,k) => `<i class="${k < n ? "on" : ""}" style="--i:${k}"></i>`).join("");
+  const cards = items.map((p,i) => `<article class="dcard" data-i="${i}" aria-label="${esc(p.title)}">
+    <div class="dflip">
+      <div class="dface dfront"><img src="${coverFor(p)}" alt="${esc(p.title)}"><span class="dtag">${esc(p.type)}</span><div class="dinfo"><span class="price num">${fmtPrice(p.price)}</span><b>${esc(p.title)}</b><small>${esc(p.locality)}, ${esc(p.city)}</small></div></div>
+      <div class="dface dback"><span class="eyebrow">Data sheet</span><h3>${esc(p.title)}</h3>
+        <div class="drow"><div><span>Size</span><b class="num">${p.sqft.toLocaleString("en-IN")} sq ft</b></div><div class="seg">${segs(Math.max(1, Math.min(10, Math.round(p.sqft/300))))}</div></div>
+        <div class="drow"><div><span>Price per sq ft</span><b class="num">₹${Math.round(ppsf(p)).toLocaleString("en-IN")}</b></div><div class="seg">${segs(Math.max(1, Math.min(10, Math.round(ppsf(p)/avg*5))))}</div><div style="font-size:11.5px">Middle of the bar = average of all listings</div></div>
+        <div class="drow"><div><span>Bedrooms</span><b class="num">${p.bhk} BHK</b></div><div class="seg">${segs(Math.min(10, p.bhk*2))}</div></div>
+        <a class="btn cta small" href="#property-${p.id}" tabindex="-1">View home <span class="arrow">→</span></a></div>
+    </div></article>`).join("");
+  return `<div class="deck" id="deck" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Featured homes. Use left and right arrow keys, Enter to flip.">${cards}</div>
+  <div class="deck-ctrl"><button class="btn ghost small" type="button" id="dPrev" aria-label="Previous home">←</button><span class="muted num" id="dN" aria-live="polite"></span><button class="btn ghost small" type="button" id="dFlip">View details</button><button class="btn ghost small" type="button" id="dNext" aria-label="Next home">→</button></div>`;
+}
+function mountDeck(deck, items){
+  if (!deck || !items.length) return;
+  const cards = [...deck.querySelectorAll(".dcard")], n = cards.length, half = Math.floor(n/2);
+  let front = 0, flipped = false, sx = 0, moved = false;
+  const layout = () => {
+    const dx = Math.min(120, deck.clientWidth*0.15);
+    cards.forEach((c,i) => {
+      const off = ((i - front + n + half) % n) - half, a = Math.abs(off);
+      c.style.setProperty("--x", off*dx + "px"); c.style.setProperty("--y", a*20 + "px"); c.style.setProperty("--r", off*7 + "deg");
+      c.style.setProperty("--s", 1 - a*0.06); c.style.setProperty("--z", 10 - a); c.style.setProperty("--o", a > 2 ? 0 : 1);
+      c.style.pointerEvents = a > 2 ? "none" : "auto";
+      const on = off === 0 && flipped; c.classList.toggle("flipped", on);
+      const lk = c.querySelector(".dback a"); if (lk) lk.tabIndex = on ? 0 : -1;
+      c.setAttribute("aria-hidden", off === 0 ? "false" : "true");
+    });
+    $("#dN").textContent = (front+1) + " / " + n; $("#dFlip").textContent = flipped ? "Back to photo" : "View details";
+  };
+  const go = d => { front = (front + d + n) % n; flipped = false; layout(); };
+  const flip = () => { flipped = !flipped; layout(); };
+  $("#dPrev").onclick = () => go(-1); $("#dNext").onclick = () => go(1); $("#dFlip").onclick = flip;
+  deck.addEventListener("click", e => {
+    if (moved) { moved = false; return; }
+    if (e.target.closest("a")) return;
+    const c = e.target.closest(".dcard"); if (!c) return;
+    const i = +c.dataset.i; if (i === front) flip(); else { front = i; flipped = false; layout(); }
+  });
+  deck.addEventListener("keydown", e => { if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "Enter" || e.key === " "){ e.preventDefault(); flip(); } });
+  deck.addEventListener("pointerdown", e => { sx = e.clientX; moved = false; });
+  deck.addEventListener("pointerup", e => { const d = e.clientX - sx; if (Math.abs(d) > 50){ moved = true; go(d < 0 ? 1 : -1); } });
+  new ResizeObserver(layout).observe(deck); layout();
+}
+
+/* ================= Kiln-style cards that open on a spring ================= */
+const KILN_LINE = {"Apartment":"Lifts, security and a gym right downstairs.","Villa":"Your own garden, gate and quiet lane.","Independent House":"Walls, roof and land that are all yours.","Penthouse":"The top floor, with the best view in the building."};
+function kilnHtml(){
+  const L = liveProps();
+  return `<div class="kiln" id="kiln">${TYPES.map((t,i) => {
+    const m = L.filter(p => p.type === t), p = m[0] || L[0], n = m.length;
+    return `<div class="kiln-card ${i===0?"open":""}" data-type="${esc(t)}" style="--img:url('${p ? coverFor(p) : ""}')">
+      <button class="kiln-hit" type="button" aria-expanded="${i===0}" aria-label="${esc(t)}, ${n} homes"></button>
+      <span class="kiln-tab">${esc(t)}</span>
+      <div class="kiln-in"><small>${n} ${n===1?"home":"homes"}${n ? " · from " + fmtPrice(Math.min(...m.map(x => x.price))) : ""}</small><b>${esc(t)}</b><em>${esc(KILN_LINE[t] || "")}${n ? " In " + [...new Set(m.map(x => x.city))].join(", ") + "." : ""}</em><a class="btn cta small" href="#browse" data-type="${esc(t)}">View ${esc(t.toLowerCase())} listings <span class="arrow">→</span></a></div>
+    </div>`; }).join("")}</div>`;
+}
+function mountKiln(k){
+  if (!k) return;
+  const cards = [...k.querySelectorAll(".kiln-card")];
+  const open = c => cards.forEach(x => { const on = x === c; x.classList.toggle("open", on); x.querySelector(".kiln-hit").setAttribute("aria-expanded", on); });
+  cards.forEach(c => {
+    c.querySelector(".kiln-hit").onclick = () => open(c);
+    c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && innerWidth > 760) open(c); });
+  });
+  k.addEventListener("click", e => { const a = e.target.closest("a[data-type]"); if (a){ e.preventDefault(); goBrowse({type:a.dataset.type}); } });
+}
+
+
+/* ================= Nearby places (free OpenStreetMap data) ================= */
+const NB_CATS = [{k:"metro",t:"Metro & railway",q:"metro station"},{k:"bus",t:"Bus stops & stands",q:"bus stand"},{k:"hospital",t:"Hospitals",q:"hospital"},{k:"school",t:"Schools & colleges",q:"school"},{k:"mall",t:"Malls & shopping",q:"shopping mall"},{k:"landmark",t:"Famous landmarks",q:"tourist attractions"},{k:"airport",t:"Airport",q:"airport"}];
+const nbJobs = new Map();
+function haversineKm(la1, lo1, la2, lo2){ const r = Math.PI/180, x = (la2-la1)*r, y = (lo2-lo1)*r, a = Math.sin(x/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(y/2)**2; return 12742*Math.asin(Math.sqrt(a)); }
+function nbClass(t){
+  if (t.aeroway === "aerodrome") return t.iata ? "airport" : null;
+  if (t.station === "subway" || t.railway === "station" || (t.public_transport === "station" && t.subway === "yes")) return "metro";
+  if (t.amenity === "bus_station" || t.highway === "bus_stop") return "bus";
+  if (t.amenity === "hospital") return "hospital";
+  if (/^(school|college|university)$/.test(t.amenity || "")) return "school";
+  if (t.shop === "mall") return "mall";
+  if (/^(attraction|museum|zoo|theme_park)$/.test(t.tourism || "") || /^(monument|fort|memorial|castle|temple)$/.test(t.historic || "")) return "landmark";
+  return null;
+}
+async function nbFetch(url, opt, ms){ const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, {...opt, signal: c.signal}); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); } finally { clearTimeout(t); } }
+function lookupNearby(p, force){
+  if (!force && state.geo[p.id] && state.geo[p.id].items) return Promise.resolve(state.geo[p.id]);
+  if (nbJobs.has(p.id)) return nbJobs.get(p.id);
+  const job = (async () => {
+    let lat, lon, approx = false;
+    try { const g = await nbFetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q=" + encodeURIComponent(p.locality + ", " + p.city), {headers:{"Accept":"application/json"}}, 15000); if (g && g[0]){ lat = +g[0].lat; lon = +g[0].lon; } } catch(e){}
+    if (lat === undefined){ const c = CITY_GEO[p.city]; if (!c) throw new Error("We couldn't find this place on the map."); lat = c[1]; lon = c[0]; approx = true; }
+    const A = (r, f) => `nwr(around:${r},${lat},${lon})${f};`;
+    const q = `[out:json][timeout:25];(${A(4000,'["railway"="station"]["name"]')}${A(4000,'["station"="subway"]["name"]')}${A(1800,'["highway"="bus_stop"]["name"]')}${A(4000,'["amenity"="bus_station"]["name"]')}${A(5000,'["amenity"="hospital"]["name"]')}${A(3000,'["amenity"~"^(school|college|university)$"]["name"]')}${A(5000,'["shop"="mall"]["name"]')}${A(8000,'["tourism"~"^(attraction|museum|zoo|theme_park)$"]["name"]')}${A(8000,'["historic"~"^(monument|fort|memorial|castle)$"]["name"]')}${A(60000,'["aeroway"="aerodrome"]["iata"]["name"]')});out center tags 700;`;
+    let data = null, lastErr;
+    for (const ep of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]){
+      try { data = await nbFetch(ep, {method:"POST", body:"data=" + encodeURIComponent(q), headers:{"Content-Type":"application/x-www-form-urlencoded"}}, 30000); break; } catch(e){ lastErr = e; }
+    }
+    if (!data) throw lastErr || new Error("The map service didn't answer.");
+    const by = {};
+    (data.elements || []).forEach(el => { const t = el.tags || {}, k = nbClass(t); if (!k || !t.name) return; const la = el.lat ?? (el.center && el.center.lat), lo = el.lon ?? (el.center && el.center.lon); if (la == null) return;
+      const d = haversineKm(lat, lon, la, lo); (by[k] = by[k] || []).push({c:k, name:t.name, d:+d.toFixed(2), lat:la, lon:lo}); });
+    const items = [];
+    NB_CATS.forEach(c => { const seen = new Set(); (by[c.k] || []).sort((a, b) => a.d - b.d).filter(x => !seen.has(x.name) && seen.add(x.name)).slice(0, c.k === "landmark" ? 4 : c.k === "airport" ? 1 : 3).forEach(x => items.push(x)); });
+    state.geo[p.id] = {lat, lon, approx, at: Date.now(), items}; persist();
+    return state.geo[p.id];
+  })();
+  nbJobs.set(p.id, job); job.finally(() => nbJobs.delete(p.id));
+  return job;
+}
+function nearbyHtml(p){
+  return `<section class="section" id="nearby"><div class="section-head"><div><span class="eyebrow">Around the home</span><h2 style="margin-top:8px">What's nearby</h2><p>Metro, bus stops, hospitals, schools and landmarks around ${esc(p.locality)}, with the distance to each.</p></div></div><div class="panel nb" id="nbBox" aria-live="polite"></div></section>`;
+}
+function mountNearby(p){
+  const box = $("#nbBox"); if (!box) return;
+  const dur = d => d <= 1.5 ? "about " + Math.max(1, Math.round(d*1000/80)) + " min walk" : "about " + Math.max(3, Math.round(d*3 + 2)) + " min drive";
+  const draw = g => {
+    if (!box.isConnected) return;
+    const place = g.items.length ? NB_CATS.map(c => { const it = g.items.filter(x => x.c === c.k); if (!it.length) return "";
+      return `<div class="nb-cat"><h3>${c.t}</h3>${it.map(x => `<div class="nb-row"><b>${esc(x.name)}</b><span class="d num">${x.d < 1 ? Math.round(x.d*1000) + " m" : x.d.toFixed(1) + " km"} · ${dur(x.d)}</span><a href="https://www.google.com/maps/dir/?api=1&origin=${g.lat},${g.lon}&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Directions ↗</a></div>`).join("")}</div>`; }).join("")
+      : `<p class="muted">We couldn't find named places nearby in the map data.</p>`;
+    box.innerHTML = place + `<div class="nb-note"><span>Distances are straight-line from ${g.approx ? "the city centre (we couldn't find this exact locality)" : esc(p.locality)}. Places come from OpenStreetMap and may be incomplete.</span><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.locality + ", " + p.city + ", India")}" target="_blank" rel="noopener" style="color:var(--accent-hi)">Open area in Google Maps ↗</a><button class="btn small ghost" type="button" id="nbRef">Refresh</button></div>`;
+    const r = $("#nbRef"); if (r) r.onclick = () => run(true);
+  };
+  const run = force => {
+    box.innerHTML = `<p class="muted">Looking up nearby places…</p>`;
+    lookupNearby(p, force).then(draw).catch(e => { if (box.isConnected){ box.innerHTML = `<p class="muted">We couldn't load nearby places right now. ${esc(e.message || "")}</p><button class="btn small ghost" type="button" id="nbRetry" style="justify-self:start">Try again</button>`; $("#nbRetry").onclick = () => run(true); } });
+  };
+  const g = state.geo[p.id]; if (g && g.items) draw(g); else run(false);
+}
+
+/* ================= Spotlight carousel ================= */
+function mountSpot(rail){
+  if (!rail) return;
+  const fr = [...rail.querySelectorAll(".spot-f")]; if (!fr.length) return;
+  let act = 0;
+  const set = i => { act = Math.max(0, Math.min(fr.length-1, i)); fr.forEach((f,k) => { f.classList.toggle("on", k === act); f.style.setProperty("--z", 30 - Math.abs(k - act)); }); };
+  fr.forEach((f,k) => { f.addEventListener("click", () => set(k)); f.addEventListener("focus", () => set(k)); });
+  rail.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return;
+    const r = rail.getBoundingClientRect(), t = (e.clientX - r.left - 56) / Math.max(1, r.width - 80);
+    set(Math.round(t * (fr.length - 1))); });
+  rail.addEventListener("keydown", e => { if (e.key === "ArrowRight"){ set(act+1); fr[act].focus(); } else if (e.key === "ArrowLeft"){ set(act-1); fr[act].focus(); } });
+  set(Math.min(1, fr.length-1));
+}
+
+/* ================= Morph navbar ================= */
+(function(){
+  const top = $(".top"), nav = $("#mainNav"); if (!top || !nav) return;
+  const shell = document.createElement("div"); shell.className = "mshell"; shell.id = "mshell"; top.appendChild(shell);
+  const hl = nav.querySelector(".nav-hl"), order = ["homes","cities","tools"];
+  let built = false, cur = null, closeT = 0;
+  const picCache = new Map(), pic = p => { if (!p) return ""; if (!picCache.has(p.id)) picCache.set(p.id, coverFor(p)); return picCache.get(p.id); };
+  const build = () => {
+    if (built) return; built = true;
+    const L = liveProps();
+    const list = (kind, names) => `<div class="mp-list"><span class="mp-hl"></span>${names.map(nm => { const m = L.filter(p => kind === "type" ? p.type === nm : p.city === nm); return `<a class="mp-item" href="#browse" data-${kind}="${esc(nm)}"><span>${esc(nm)}</span><small>${m.length} ${m.length===1?"home":"homes"}</small></a>`; }).join("")}</div>`;
+    const picBox = '<div class="mp-pic"><img alt=""><span class="cap"></span></div>';
+    shell.innerHTML = `<div class="mp" data-p="homes" data-w="580">${list("type", TYPES)}${picBox}</div>
+      <div class="mp" data-p="cities" data-w="580">${list("city", Object.keys(CITY_GEO))}${picBox}</div>
+      <div class="mp one" data-p="tools" data-w="380"><div class="mp-list cards">
+        <a class="mp-card" href="#saved">Saved homes<small>Homes you hearted, all in one place.</small></a>
+        <a class="mp-card" href="#compare">Compare homes<small>Put up to three side by side.</small></a>
+        <a class="mp-card" href="#rera">Bengaluru RERA<small>Check registered projects and builders.</small></a>
+        <a class="mp-card" href="#list">List your property<small>Owners and agents add a home here.</small></a></div></div>`;
+    shell.querySelectorAll(".mp[data-p=homes],.mp[data-p=cities]").forEach(pn => { const first = pn.querySelector(".mp-item"); show(pn, first, true); });
+  };
+  const show = (pn, item, instant) => {
+    const box = pn.querySelector(".mp-pic"), img = box.querySelector("img"), cap = box.querySelector(".cap"), h = pn.querySelector(".mp-hl");
+    h.style.top = item.offsetTop + "px"; h.style.height = item.offsetHeight + "px"; h.style.opacity = 1;
+    const L = liveProps(), t = item.dataset.type, c = item.dataset.city, p = L.find(x => t ? x.type === t : x.city === c) || L[0];
+    const src = pic(p); cap.textContent = t || c;
+    if (instant){ img.src = src; return; }
+    if (img.getAttribute("src") === src) return;
+    img.classList.add("sw"); setTimeout(() => { img.src = src; img.classList.remove("sw"); }, 160);
+  };
+  const open = (name, trig) => {
+    clearTimeout(closeT); build();
+    const pn = shell.querySelector(`.mp[data-p="${name}"]`), w = Math.min(+pn.dataset.w, innerWidth - 24);
+    pn.style.width = w + "px";
+    const f1 = pn.querySelector(".mp-item"); if (f1) show(pn, f1, true);
+    shell.querySelectorAll(".mp").forEach(el => { el.classList.toggle("on", el === pn); el.style.setProperty("--dx", (order.indexOf(el.dataset.p) - order.indexOf(name))*28 + "px"); });
+    const tr = trig.getBoundingClientRect(), hr = top.getBoundingClientRect();
+    let left = tr.left + tr.width/2 - w/2; left = Math.max(12, Math.min(innerWidth - w - 12, left));
+    const snap = !shell.classList.contains("open"); if (snap) shell.classList.add("snap");
+    shell.style.width = w + "px"; shell.style.height = pn.offsetHeight + "px"; shell.style.left = (left - hr.left) + "px"; shell.style.top = (tr.bottom - hr.top + 10) + "px";
+    if (snap){ void shell.offsetWidth; shell.classList.remove("snap"); }
+    shell.classList.add("open"); cur = name;
+    nav.querySelectorAll("[data-panel]").forEach(t => t.setAttribute("aria-expanded", t === trig));
+  };
+  const close = () => { shell.classList.remove("open"); cur = null; nav.querySelectorAll("[data-panel]").forEach(t => t.setAttribute("aria-expanded", "false")); };
+  const later = () => { clearTimeout(closeT); closeT = setTimeout(close, 180); };
+  nav.querySelectorAll("[data-panel]").forEach(t => {
+    t.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") open(t.dataset.panel, t); });
+    t.addEventListener("focus", () => { if (t.matches(":focus-visible")) open(t.dataset.panel, t); });
+  });
+  nav.querySelectorAll("button[data-panel]").forEach(t => t.addEventListener("click", () => cur === t.dataset.panel ? close() : open(t.dataset.panel, t)));
+  nav.querySelector("a[data-panel]").addEventListener("click", close);
+  top.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") later(); });
+  top.addEventListener("pointerenter", () => clearTimeout(closeT));
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  document.addEventListener("pointerdown", e => { if (!top.contains(e.target)) close(); });
+  addEventListener("hashchange", close); addEventListener("resize", close);
+  shell.addEventListener("pointerover", e => { const it = e.target.closest(".mp-item"); if (it) show(it.closest(".mp"), it); });
+  shell.addEventListener("focusin", e => { const it = e.target.closest(".mp-item"); if (it) show(it.closest(".mp"), it); });
+  shell.addEventListener("click", e => {
+    const it = e.target.closest(".mp-item"); if (it){ e.preventDefault(); close(); goBrowse({type:it.dataset.type, city:it.dataset.city}); return; }
+    if (e.target.closest(".mp-card")) close();
+  });
+  // gliding highlight inside the pill
+  const glide = el => { hl.style.left = el.offsetLeft + "px"; hl.style.width = el.offsetWidth + "px"; hl.style.opacity = 1; };
+  nav.querySelectorAll("a,.mtrig").forEach(el => { el.addEventListener("pointerenter", () => glide(el)); el.addEventListener("focus", () => glide(el)); });
+  nav.addEventListener("pointerleave", () => { hl.style.opacity = 0; });
+  const mark = () => { const h = (location.hash || "#home").slice(1); $("#toolsTrig").classList.toggle("on", h === "saved" || h === "rera"); };
+  addEventListener("hashchange", mark); mark();
+})();
+
 route();
 (async () => {
   if (cloud.on && cloud.session) { await cloud.loadUser(); }
   else if (cloud.on && state.user) { state.user = null; persist(); }
   await cloud.pull(); drawAuth();
+})();
+
+/* ---------- Premium cursor effects ---------- */
+(function(){
+  if (!matchMedia("(hover:hover) and (pointer:fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const root = document.documentElement, aura = document.createElement("div"), ring = document.createElement("div");
+  aura.id = "aura"; ring.id = "ring"; document.body.append(aura, ring);
+  let tx = innerWidth*0.7, ty = innerHeight*0.3, ax = tx, ay = ty, bx = tx, by = ty, rx = tx, ry = ty;
+  const GOLD = [227,197,144], BLUE = [120,168,222];
+  addEventListener("pointermove", e => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    tx = e.clientX; ty = e.clientY; root.classList.add("aura-on");
+    const t = e.target.closest ? e.target : e.target.parentElement;
+    const c = t && t.closest(".card,.sim,.value,.stat,.feat,.panel");
+    if (c){ const r = c.getBoundingClientRect(); c.style.setProperty("--cx", (e.clientX-r.left)+"px"); c.style.setProperty("--cy", (e.clientY-r.top)+"px"); }
+    ring.classList.toggle("hot", !!(t && t.closest("a,button,.chip,input,select,textarea,label,[data-room],.room")));
+  }, {passive:true});
+  document.addEventListener("mouseleave", () => root.classList.remove("aura-on"));
+  (function frame(){
+    ax += (tx-ax)*0.16; ay += (ty-ay)*0.16;        // light follows quickly
+    bx += (tx-bx)*0.05; by += (ty-by)*0.05;        // second, bluer light drifts behind
+    rx += (tx-rx)*0.22; ry += (ty-ry)*0.22;        // ring
+    const t = Math.min(1, Math.max(0, ax/innerWidth));   // 0 = left (gold) ... 1 = right (blue)
+    aura.style.setProperty("--mx", ax+"px"); aura.style.setProperty("--my", ay+"px");
+    aura.style.setProperty("--bx", bx+"px"); aura.style.setProperty("--by", by+"px"); aura.style.setProperty("--t", t.toFixed(3));
+    const m = GOLD.map((g,i) => Math.round(g + (BLUE[i]-g)*t));
+    ring.style.setProperty("--rc", "rgba("+m.join(",")+",.75)");
+    ring.style.transform = "translate3d("+rx+"px,"+ry+"px,0)";
+    requestAnimationFrame(frame);
+  })();
 })();
 </script>
 </body>
