@@ -394,6 +394,27 @@ table.tbl tr:last-child td{border-bottom:0}
 .toast a{color:var(--accent-hi)}
 footer{padding:26px 0 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ---- Premium scroll + UI polish ---- */
+html{scroll-behavior:smooth}
+::selection{background:rgba(201,164,106,.35);color:#fff}
+#progress{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--gold-grad);z-index:60;pointer-events:none}
+.top{transition:background .3s,box-shadow .3s}
+.top.scrolled{background:rgba(7,13,26,.94);box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.nav a{position:relative}
+.nav a::after{content:"";position:absolute;left:12%;right:12%;bottom:-6px;height:2px;border-radius:2px;background:var(--gold-grad);transform:scaleX(0);transition:transform .3s}
+.nav a:hover::after,.nav a.on::after{transform:scaleX(1)}
+html.js-rv .rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+html.js-rv .rv.in{opacity:1;transform:none}
+.card{transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s,box-shadow .35s}
+.card:hover{box-shadow:0 22px 50px rgba(0,0,0,.45),0 0 0 1px rgba(201,164,106,.25)}
+.btn{transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.cta:hover{box-shadow:0 10px 26px rgba(201,164,106,.28)}
+#toTop{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:92px;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--gold-grad);color:var(--accent-ink);font-size:20px;font-weight:700;cursor:pointer;z-index:40;box-shadow:0 10px 26px rgba(0,0,0,.4);transition:transform .2s,opacity .3s}
+#toTop:hover{transform:translateY(-3px)}
+#toTop[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){html.js-rv .rv{opacity:1!important;transform:none!important}}
 </style>
 </head>
 <body>
@@ -1283,7 +1304,7 @@ function renderProperty(app, id){
     if (phone.length !== 10) return err.textContent = "Enter a 10-digit mobile number.";
     err.textContent = "";
     const b = {id:"b"+Date.now(),propId:p.id,date:v.date,time:v.time,name,phone,mode:v.mode,note:$("#v-note").value.trim(),status:"Pending",created:Date.now()};
-    state.bookings.push(b); state.lastBooking = b.id; persist();
+    state.bookings.push(b); state.lastBooking = b.id; persist(); cloud.sendBooking(b);
     v.time = null; drawTimes(); side(); $("#visitForm").reset();
     toast(`Visit requested for ${fmtDate(b.date)} at ${b.time}.`);
   });
@@ -1543,7 +1564,7 @@ function renderOwner(app){
   $("#o-sel").onchange = e => { state.ownerView = e.target.value; renderOwner(app); };
   app.onclick = e => {
     const ok = e.target.closest("[data-ok]"), no = e.target.closest("[data-no]"), un = e.target.closest("[data-undo]");
-    const set = (id, s) => { const b = state.bookings.find(x=>x.id===id); if (b){ b.status = s; persist(); renderOwner(app); toast(s==="Pending" ? "Moved back to pending." : `Visit ${s.toLowerCase()}. ${esc(b.name)} will be notified.`); } };
+    const set = (id, s) => { const b = state.bookings.find(x=>x.id===id); if (b){ b.status = s; persist(); cloud.setStatus(b, s); renderOwner(app); toast(s==="Pending" ? "Moved back to pending." : `Visit ${s.toLowerCase()}. ${esc(b.name)} will be notified.`); } };
     if (ok) set(ok.dataset.ok,"Confirmed"); if (no) set(no.dataset.no,"Declined"); if (un) set(un.dataset.undo,"Pending");
   };
 }
@@ -1585,6 +1606,58 @@ function renderHome(app){
     ${tile("admin","I manage the site","Admin",["See reported listings","Check the details","Hide or restore a listing"],"Admin area","#admin")}
   </div>`;
 }
+
+/* ---------- Supabase (optional) ----------
+   Leave both values empty to run fully in the browser.
+   To use the database: run supabase/schema.sql and supabase/seed.sql, then paste
+   the Project URL and anon key from Supabase > Project Settings > API. */
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+const cloud = {
+  on: !!(SUPABASE_URL && SUPABASE_ANON_KEY),
+  warned: false,
+  isSample: id => /^\d+$/.test(String(id)),
+  uid: id => /^\d+$/.test(String(id)) ? "00000000-0000-0000-0000-" + String(id).padStart(12,"0") : id,
+  rid: u => u.startsWith("00000000-0000-0000-0000-") ? String(+u.slice(-12)) : u,
+  st: {Pending:"requested",Confirmed:"accepted",Declined:"declined"},
+  stBack: {requested:"Pending",accepted:"Confirmed",declined:"Declined"},
+  async req(method, path, body, prefer){
+    if (!this.on) return null;
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {method, headers:{apikey:SUPABASE_ANON_KEY, Authorization:"Bearer "+SUPABASE_ANON_KEY, "Content-Type":"application/json", Prefer:prefer||"return=minimal"}, body: body ? JSON.stringify(body) : undefined});
+      if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0,120));
+      return prefer === "return=representation" || method === "GET" ? await r.json() : true;
+    } catch (e) {
+      console.warn("Supabase:", e.message);
+      if (!this.warned){ this.warned = true; toast("Could not reach the database. Your changes are saved in this browser."); }
+      return null;
+    }
+  },
+  async sendBooking(b){
+    if (!this.on || !this.isSample(b.propId)) return;
+    const rows = await this.req("POST","visit_requests",{property_id:this.uid(b.propId),buyer_name:b.name,buyer_phone:b.phone,visit_date:b.date,visit_time:b.time,mode:b.mode==="Video call"?"video_call":"in_person",note:b.note||null,status:"requested"},"return=representation");
+    if (rows && rows[0]){ b.cloudId = rows[0].id; persist(); }
+  },
+  setStatus(b, s){ if (this.on && b.cloudId) this.req("PATCH","visit_requests?id=eq."+b.cloudId,{status:this.st[s],decided_at:new Date().toISOString()}); },
+  report(propId, by){ if (this.on && this.isSample(propId)) this.req("POST","listing_reports",{property_id:this.uid(propId),reporter_label:by}); },
+  hide(propId, on){ if (this.on && this.isSample(propId)) this.req("PATCH","properties?id=eq."+this.uid(propId),{is_hidden:on}); },
+  async pull(){
+    if (!this.on) return;
+    const [v, r, h] = await Promise.all([
+      this.req("GET","visit_requests?select=*&order=created_at.desc&limit=200"),
+      this.req("GET","listing_reports?select=property_id,reporter_label&status=eq.open&limit=500"),
+      this.req("GET","properties?select=id&is_hidden=eq.true")
+    ]);
+    if (v){
+      v.forEach(x => { if (state.bookings.some(b => b.cloudId === x.id)) return;
+        state.bookings.push({id:"c"+x.id,cloudId:x.id,propId:this.rid(x.property_id),date:x.visit_date,time:x.visit_time,name:x.buyer_name,phone:x.buyer_phone,mode:x.mode==="video_call"?"Video call":"In person",note:x.note||"",status:this.stBack[x.status]||"Pending",created:Date.parse(x.created_at)}); });
+      v.forEach(x => { const b = state.bookings.find(y => y.cloudId === x.id); if (b) b.status = this.stBack[x.status] || b.status; });
+    }
+    if (r) state.reports = r.map(x => ({propId:this.rid(x.property_id),by:x.reporter_label,t:0}));
+    if (h) state.hidden = h.map(x => this.rid(x.id));
+    persist(); route();
+  }
+};
 
 /* ---------- Roles, saved, my visits, admin ---------- */
 const STATUS_LABEL = {Pending:"Requested",Confirmed:"Accepted",Declined:"Declined"};
@@ -1631,7 +1704,7 @@ function renderAdmin(app){
   ${rows.map(({p,n,hid})=>`<tr><td><a href="#property-${p.id}">${esc(p.title)}</a><div class="muted">${esc(p.locality)}, ${esc(p.city)}</div></td><td>${esc(p.owner)}</td><td class="num">${n}</td><td><span class="status ${hid?"Declined":"Confirmed"}">${hid?"Hidden":"Live"}</span></td><td><button class="btn small ${hid?"ghost":""}" data-hide="${p.id}" type="button">${hid?"Unhide":"Hide"}</button></td></tr>`).join("")}
   </tbody></table></div></div>`;
   app.onclick = e => { const b = e.target.closest("[data-hide]"); if (!b) return; const id = b.dataset.hide;
-    state.hidden = state.hidden.includes(id) ? state.hidden.filter(x=>x!==id) : state.hidden.concat(id); persist(); renderAdmin(app); };
+    state.hidden = state.hidden.includes(id) ? state.hidden.filter(x=>x!==id) : state.hidden.concat(id); persist(); cloud.hide(id, state.hidden.includes(id)); renderAdmin(app); };
 }
 document.addEventListener("click", e => {
   const h = e.target.closest(".card [data-fav]");
@@ -1641,10 +1714,32 @@ document.addEventListener("click", e => {
   const r = e.target.closest("[data-report]");
   if (r){ if (!state.reports.some(x=>x.propId===r.dataset.report && x.by===(state.user?.name||"guest")))
       state.reports.push({propId:r.dataset.report,by:state.user?.name||"guest",t:Date.now()});
-    persist(); toast("Thanks. An admin will review this listing."); }
+    persist(); cloud.report(r.dataset.report, state.user?.name||"guest"); toast("Thanks. An admin will review this listing."); }
 });
 
+/* ---------- Scroll effects ---------- */
+(function(){
+  const bar = document.createElement("div"); bar.id = "progress"; document.body.appendChild(bar);
+  const up = document.createElement("button"); up.id = "toTop"; up.type = "button"; up.hidden = true; up.setAttribute("aria-label","Back to top"); up.textContent = "↑";
+  up.onclick = () => window.scrollTo({top:0,behavior:"smooth"}); document.body.appendChild(up);
+  const top = document.querySelector(".top");
+  let tick = false;
+  const onScroll = () => { if (tick) return; tick = true; requestAnimationFrame(() => { tick = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
+    top.classList.toggle("scrolled", scrollY > 12); up.hidden = scrollY < 700; }); };
+  addEventListener("scroll", onScroll, {passive:true}); onScroll();
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.documentElement.classList.add("js-rv");
+  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target);
+    e.target.classList.add("in"); setTimeout(() => e.target.classList.remove("rv","in"), 1100); }), {threshold:.08, rootMargin:"0px 0px -6% 0px"});
+  const scan = () => document.querySelectorAll("#app .card,#app .panel,#app .section,#app .section-head,#app .stat,#app .head-row").forEach((el,i) => {
+    if (el.dataset.rv) return; el.dataset.rv = "1"; el.classList.add("rv"); el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
+  new MutationObserver(scan).observe(document.body, {childList:true, subtree:true}); scan();
+})();
+
 route();
+cloud.pull();
 </script>
 </body>
 </html>
