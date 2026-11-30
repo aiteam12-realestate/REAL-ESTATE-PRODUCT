@@ -1,7 +1,7 @@
 # Supabase setup (about 5 minutes)
 
 1. Create a project at supabase.com.
-2. SQL Editor: run `schema.sql`, then `seed.sql`.
+2. SQL Editor: run `setup-all.sql` (tables, permissions, sample homes, photo storage). Or run `schema.sql`, `grants.sql`, `seed.sql` and `listings.sql` in that order.
 3. For a class demo without real sign-in, also run the commented "demo mode" policies at the bottom of `schema.sql`.
 4. In `index.html`, paste your Project URL and anon key into `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Project Settings > API).
 
@@ -17,4 +17,4 @@ Leave both empty and the site works fully in the browser.
 
 Signing in: email + password through Supabase Auth. People choose Buyer or Owner when they create an account; admins are set in SQL.
 Synced to the database: visit requests (and their Accepted/Declined status), saved homes, listing reports, hidden listings.
-Not synced yet: user-added listings and photo uploads.
+Owner listings: a signed-in Owner account publishes to the database and photos go to Supabase Storage (run `listings.sql` once). Everyone sees them.
