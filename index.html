@@ -2262,13 +2262,27 @@ function lookupNearby(p, force){
     const A = (r, f) => `nwr(around:${r},${lat},${lon})${f};`;
     const q = `[out:json][timeout:25];(${A(4000,'["railway"="station"]["name"]')}${A(4000,'["station"="subway"]["name"]')}${A(1800,'["highway"="bus_stop"]["name"]')}${A(4000,'["amenity"="bus_station"]["name"]')}${A(5000,'["amenity"="hospital"]["name"]')}${A(3000,'["amenity"~"^(school|college|university)$"]["name"]')}${A(5000,'["shop"="mall"]["name"]')}${A(8000,'["tourism"~"^(attraction|museum|zoo|theme_park)$"]["name"]')}${A(8000,'["historic"~"^(monument|fort|memorial|castle)$"]["name"]')}${A(60000,'["aeroway"="aerodrome"]["iata"]["name"]')});out center tags 700;`;
     let data = null, lastErr;
-    for (const ep of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]){
-      try { data = await nbFetch(ep, {method:"POST", body:"data=" + encodeURIComponent(q), headers:{"Content-Type":"application/x-www-form-urlencoded"}}, 30000); break; } catch(e){ lastErr = e; }
+    for (const ep of ["https://overpass-api.de/api/interpreter"]){
+      try { data = await nbFetch(ep, {method:"POST", body:"data=" + encodeURIComponent(q), headers:{"Content-Type":"application/x-www-form-urlencoded"}}, 12000); break; } catch(e){ lastErr = e; }
     }
-    if (!data) throw lastErr || new Error("The map service didn't answer.");
     const by = {};
-    (data.elements || []).forEach(el => { const t = el.tags || {}, k = nbClass(t); if (!k || !t.name) return; const la = el.lat ?? (el.center && el.center.lat), lo = el.lon ?? (el.center && el.center.lon); if (la == null) return;
-      const d = haversineKm(lat, lon, la, lo); (by[k] = by[k] || []).push({c:k, name:t.name, d:+d.toFixed(2), lat:la, lon:lo}); });
+    const add = (k, name, la, lo) => { const d = haversineKm(lat, lon, la, lo); (by[k] = by[k] || []).push({c:k, name, d:+d.toFixed(2), lat:la, lon:lo}); };
+    if (data){
+      (data.elements || []).forEach(el => { const t = el.tags || {}, k = nbClass(t); if (!k || !t.name) return; const la = el.lat ?? (el.center && el.center.lat), lo = el.lon ?? (el.center && el.center.lon); if (la == null) return; add(k, t.name, la, lo); });
+    } else {
+      // Backup: the busy Overpass service said no, so ask OpenStreetMap's search (Nominatim) one kind of place at a time.
+      const QS = [["metro","metro station",.06],["metro","railway station",.06],["bus","bus station",.05],["hospital","hospital",.05],["school","school",.03],["mall","mall",.06],["landmark","museum",.08],["landmark","tourist attraction",.08],["airport","airport",.5]];
+      let got = 0;
+      for (const [k, q, d] of QS){
+        try {
+          const vb = [lon-d, lat+d, lon+d, lat-d].map(x => x.toFixed(4)).join(",");
+          const r = await nbFetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&bounded=1&countrycodes=in&viewbox=" + vb + "&q=" + encodeURIComponent(q), {headers:{"Accept":"application/json"}}, 12000);
+          (r || []).forEach(x => { const nm = x.name || (x.display_name || "").split(",")[0]; if (!nm) return; if (k === "airport" && x.type !== "aerodrome") return; add(k, nm, +x.lat, +x.lon); got++; });
+        } catch(e){}
+        await new Promise(res => setTimeout(res, 1100));   // the free service asks for at most one request per second
+      }
+      if (!got) throw lastErr || new Error("The map services are busy. Please try again in a minute.");
+    }
     const items = [];
     NB_CATS.forEach(c => { const seen = new Set(); (by[c.k] || []).sort((a, b) => a.d - b.d).filter(x => !seen.has(x.name) && seen.add(x.name)).slice(0, c.k === "landmark" ? 4 : c.k === "airport" ? 1 : 3).forEach(x => items.push(x)); });
     state.geo[p.id] = {lat, lon, approx, at: Date.now(), items}; persist();
@@ -2292,7 +2306,7 @@ function mountNearby(p){
     const r = $("#nbRef"); if (r) r.onclick = () => run(true);
   };
   const run = force => {
-    box.innerHTML = `<p class="muted">Looking up nearby places…</p>`;
+    box.innerHTML = `<p class="muted">Looking up nearby places… this can take up to 20 seconds the first time.</p>`;
     lookupNearby(p, force).then(draw).catch(e => { if (box.isConnected){ box.innerHTML = `<p class="muted">We couldn't load nearby places right now. ${esc(e.message || "")}</p><button class="btn small ghost" type="button" id="nbRetry" style="justify-self:start">Try again</button>`; $("#nbRetry").onclick = () => run(true); } });
   };
   const g = state.geo[p.id]; if (g && g.items) draw(g); else run(false);
