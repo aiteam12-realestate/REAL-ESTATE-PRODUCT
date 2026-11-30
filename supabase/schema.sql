@@ -1,0 +1,245 @@
+-- Ghar360 database schema for Supabase (Postgres).
+-- How to use: Supabase dashboard > SQL Editor > paste this whole file > Run.
+-- Safe to run once on a new project.
+
+create extension if not exists "pgcrypto";
+
+-- ---------- Types ----------
+do $$ begin
+  create type user_role      as enum ('buyer','owner','admin');
+  create type listing_status as enum ('available','pending','unavailable');
+  create type media_kind     as enum ('photo','floorplan','tour');
+  create type visit_status   as enum ('requested','accepted','declined');
+  create type visit_mode     as enum ('in_person','video_call');
+  create type report_status  as enum ('open','resolved','dismissed');
+exception when duplicate_object then null; end $$;
+
+-- ---------- Helpers ----------
+create or replace function set_updated_at() returns trigger language plpgsql as $$
+begin new.updated_at = now(); return new; end $$;
+
+-- ---------- Profiles (one row per signed-in user) ----------
+create table if not exists profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  full_name   text not null default '',
+  phone       text,
+  role        user_role not null default 'buyer',
+  created_at  timestamptz not null default now()
+);
+
+-- Create a profile automatically when someone signs up.
+create or replace function handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r text := coalesce(new.raw_user_meta_data->>'role', 'buyer');
+begin
+  -- People can pick buyer or owner at sign-up. Admin is never self-assigned.
+  if r not in ('buyer','owner') then r := 'buyer'; end if;
+  insert into profiles (id, full_name, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''), r::user_role)
+  on conflict do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function handle_new_user();
+
+-- Current user's role, used by the profile update rule (avoids a self-referencing policy).
+create or replace function my_role() returns user_role
+language sql stable security definer set search_path = public as $$
+  select role from profiles where id = auth.uid();
+$$;
+
+-- Helper used by security rules.
+create or replace function is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'admin');
+$$;
+
+-- ---------- Properties ----------
+create table if not exists properties (
+  id           uuid primary key default gen_random_uuid(),
+  owner_id     uuid references profiles(id) on delete set null,
+  owner_name   text not null default '',
+  title        text not null check (char_length(title) between 3 and 140),
+  city         text not null,
+  locality     text not null,
+  property_type text not null,                 -- Apartment, Villa, ...
+  bhk          smallint not null check (bhk between 1 and 10),
+  bathrooms    smallint check (bathrooms >= 0),
+  sqft         integer  not null check (sqft > 0),
+  price_inr    bigint   not null check (price_inr > 0),
+  floor_info   text,
+  facing       text,
+  age_label    text,
+  description  text,
+  amenities    text[] not null default '{}',
+  status       listing_status not null default 'available',
+  is_sample    boolean not null default false,  -- demo listings are labelled in the UI
+  is_hidden    boolean not null default false,  -- admin can hide a listing
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists properties_city_idx   on properties (city);
+create index if not exists properties_price_idx  on properties (price_inr);
+create index if not exists properties_owner_idx  on properties (owner_id);
+create trigger properties_updated before update on properties
+  for each row execute function set_updated_at();
+
+-- ---------- Media: photos, floor plan, 360 tour ----------
+create table if not exists property_media (
+  id          uuid primary key default gen_random_uuid(),
+  property_id uuid not null references properties(id) on delete cascade,
+  kind        media_kind not null,
+  room        text,
+  url         text not null,
+  sort_order  smallint not null default 0,
+  created_at  timestamptz not null default now()
+);
+create index if not exists media_property_idx on property_media (property_id, kind, sort_order);
+
+-- ---------- Saved homes ----------
+create table if not exists favourites (
+  user_id     uuid not null references profiles(id) on delete cascade,
+  property_id uuid not null references properties(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, property_id)
+);
+
+-- ---------- Visit requests ----------
+create table if not exists visit_requests (
+  id          uuid primary key default gen_random_uuid(),
+  property_id uuid not null references properties(id) on delete cascade,
+  buyer_id    uuid references profiles(id) on delete set null,
+  buyer_name  text not null check (char_length(buyer_name) >= 2),
+  buyer_phone text not null check (buyer_phone ~ '^[0-9]{10}$'),
+  visit_date  date not null,
+  visit_time  text not null,
+  mode        visit_mode not null default 'in_person',
+  note        text,
+  status      visit_status not null default 'requested',
+  decided_at  timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists visits_property_idx on visit_requests (property_id, visit_date);
+create index if not exists visits_buyer_idx    on visit_requests (buyer_id);
+-- One live request per slot. A declined request frees the slot again.
+create unique index if not exists visits_unique_slot
+  on visit_requests (property_id, visit_date, visit_time) where status <> 'declined';
+create trigger visits_updated before update on visit_requests
+  for each row execute function set_updated_at();
+
+-- ---------- Reports on listings ----------
+create table if not exists listing_reports (
+  id          uuid primary key default gen_random_uuid(),
+  property_id uuid not null references properties(id) on delete cascade,
+  reporter_id uuid references profiles(id) on delete set null,
+  reporter_label text not null default 'guest',
+  reason      text,
+  status      report_status not null default 'open',
+  created_at  timestamptz not null default now(),
+  resolved_at timestamptz
+);
+create index if not exists reports_property_idx on listing_reports (property_id, status);
+
+-- ---------- Government registry data (K-RERA) ----------
+create table if not exists rera_projects (
+  rera_no   text primary key,
+  name      text not null,
+  promoter  text,
+  district  text not null default 'Bengaluru Urban',
+  source_url text not null default 'https://rera.karnataka.gov.in/viewAllProjects',
+  fetched_at timestamptz not null default now()
+);
+
+-- ---------- In-app notifications ----------
+create table if not exists notifications (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references profiles(id) on delete cascade,
+  title      text not null,
+  body       text,
+  link       text,
+  is_read    boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx on notifications (user_id, is_read);
+
+-- Tell the owner when a visit is requested; tell the buyer when it is answered.
+create or replace function notify_visit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare owner uuid; ptitle text;
+begin
+  select owner_id, title into owner, ptitle from properties where id = new.property_id;
+  if tg_op = 'INSERT' and owner is not null then
+    insert into notifications (user_id, title, body, link)
+    values (owner, 'New visit request', new.buyer_name || ' asked to visit ' || ptitle, '#owner');
+  elsif tg_op = 'UPDATE' and new.status <> old.status and new.buyer_id is not null then
+    insert into notifications (user_id, title, body, link)
+    values (new.buyer_id, 'Visit ' || new.status::text, 'Your request for ' || ptitle || ' was ' || new.status::text, '#visits');
+  end if;
+  return new;
+end $$;
+drop trigger if exists visit_notify on visit_requests;
+create trigger visit_notify after insert or update on visit_requests
+  for each row execute function notify_visit();
+
+-- ---------- Row Level Security ----------
+alter table profiles        enable row level security;
+alter table properties      enable row level security;
+alter table property_media  enable row level security;
+alter table favourites      enable row level security;
+alter table visit_requests  enable row level security;
+alter table listing_reports enable row level security;
+alter table rera_projects   enable row level security;
+alter table notifications   enable row level security;
+
+-- profiles
+create policy "read own profile or admin" on profiles for select using (id = auth.uid() or is_admin());
+create policy "update own profile"        on profiles for update using (id = auth.uid()) with check (id = auth.uid() and role = my_role());
+
+-- properties: everyone sees live, non-hidden listings; owners manage their own; admin sees all
+create policy "public read live listings" on properties for select using (not is_hidden or owner_id = auth.uid() or is_admin());
+create policy "owner insert"  on properties for insert with check (owner_id = auth.uid());
+create policy "owner update"  on properties for update using (owner_id = auth.uid() or is_admin());
+create policy "owner delete"  on properties for delete using (owner_id = auth.uid() or is_admin());
+
+-- media follows its property
+create policy "read media of visible listings" on property_media for select
+  using (exists (select 1 from properties p where p.id = property_id and (not p.is_hidden or p.owner_id = auth.uid() or is_admin())));
+create policy "owner manages media" on property_media for all
+  using (exists (select 1 from properties p where p.id = property_id and (p.owner_id = auth.uid() or is_admin())))
+  with check (exists (select 1 from properties p where p.id = property_id and (p.owner_id = auth.uid() or is_admin())));
+
+-- favourites: private to the user
+create policy "own favourites" on favourites for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- visit requests: buyer sees own, owner sees requests for their homes, admin sees all
+create policy "buyer creates request" on visit_requests for insert with check (buyer_id = auth.uid());
+create policy "see own or owned"      on visit_requests for select
+  using (buyer_id = auth.uid() or is_admin()
+         or exists (select 1 from properties p where p.id = property_id and p.owner_id = auth.uid()));
+create policy "owner answers request" on visit_requests for update
+  using (is_admin() or exists (select 1 from properties p where p.id = property_id and p.owner_id = auth.uid()));
+
+-- reports: anyone signed in can report; only admin reads and resolves
+create policy "signed-in can report" on listing_reports for insert with check (reporter_id = auth.uid());
+create policy "admin reads reports"  on listing_reports for select using (is_admin());
+create policy "admin resolves"       on listing_reports for update using (is_admin());
+
+-- registry: public read-only
+create policy "public read registry" on rera_projects for select using (true);
+
+-- notifications: private
+create policy "own notifications" on notifications for select using (user_id = auth.uid());
+create policy "mark own read"     on notifications for update using (user_id = auth.uid());
+
+-- =====================================================================
+-- OPTIONAL: quick demo mode (NO sign-in). Lets the website's demo roles
+-- read and write through the public anon key. Use only for a class demo
+-- with sample data, then remove these policies (see the DROP lines).
+-- =====================================================================
+-- create policy "demo anon read properties" on properties      for select to anon using (true);
+-- create policy "demo anon visits"          on visit_requests  for all    to anon using (true) with check (true);
+-- create policy "demo anon reports"         on listing_reports for all    to anon using (true) with check (true);
+-- create policy "demo anon registry"        on rera_projects   for select to anon using (true);
+-- To switch demo mode off:  drop policy "demo anon read properties" on properties; (and the other three)

@@ -394,21 +394,47 @@ table.tbl tr:last-child td{border-bottom:0}
 .toast a{color:var(--accent-hi)}
 footer{padding:26px 0 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ---- Premium scroll + UI polish ---- */
+html{scroll-behavior:smooth}
+::selection{background:rgba(201,164,106,.35);color:#fff}
+#progress{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--gold-grad);z-index:60;pointer-events:none}
+.top{transition:background .3s,box-shadow .3s}
+.top.scrolled{background:rgba(7,13,26,.94);box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.nav a{position:relative}
+.nav a::after{content:"";position:absolute;left:12%;right:12%;bottom:-6px;height:2px;border-radius:2px;background:var(--gold-grad);transform:scaleX(0);transition:transform .3s}
+.nav a:hover::after,.nav a.on::after{transform:scaleX(1)}
+html.js-rv .rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+html.js-rv .rv.in{opacity:1;transform:none}
+.card{transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s,box-shadow .35s}
+.card:hover{box-shadow:0 22px 50px rgba(0,0,0,.45),0 0 0 1px rgba(201,164,106,.25)}
+.btn{transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.cta:hover{box-shadow:0 10px 26px rgba(201,164,106,.28)}
+#toTop{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:92px;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--gold-grad);color:var(--accent-ink);font-size:20px;font-weight:700;cursor:pointer;z-index:40;box-shadow:0 10px 26px rgba(0,0,0,.4);transition:transform .2s,opacity .3s}
+#toTop:hover{transform:translateY(-3px)}
+#toTop[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){html.js-rv .rv{opacity:1!important;transform:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#browse" aria-label="Ghar360 home">
+    <a class="brand" href="#home" aria-label="Ghar360 home">
       <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M6 17 17 7l11 10v11H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 28V20h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 12c4-7 26-7 30 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>
       <span class="word"><b>GHAR</b><small>360 · LUXURY</small></span>
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="#browse" data-nav="browse">Properties</a>
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#browse" data-nav="browse">Find homes</a>
+      <a href="#rera" data-nav="rera">Bengaluru RERA</a>
+      <a href="#saved" data-nav="saved">Saved</a>
       <a href="#compare" data-nav="compare">Compare<span class="pill" id="cmpCount" hidden>0</span></a>
-      <a href="#owner" data-nav="owner">Owner dashboard</a>
+      <a href="#visits" data-nav="visits" data-role="buyer">My visits</a>
+      <a href="#owner" data-nav="owner" data-role="owner">Owner dashboard</a>
+      <a href="#admin" data-nav="admin" data-role="admin">Admin</a>
     </nav>
-    <a class="btn cta" href="#list">List your property <span class="arrow">→</span></a>
+    <span id="authBox" style="display:flex;gap:10px;align-items:center"></span>
   </div>
 </header>
 <main id="app" class="wrap"></main>
@@ -500,13 +526,16 @@ const state = {
   bookings: saved?.bookings || seedBookings(),
   compare: saved?.compare || ["1","4"],
   favs: saved?.favs || [],
+  user: saved?.user || null,
+  hidden: saved?.hidden || [],
+  reports: saved?.reports || [],
   filters: {q:"",city:"",budget:"",bhk:"",type:"",sort:"new"},
   ownerView: "Priya Sharma",
   draftPhotos: [],
   lastBooking: null
 };
 function persist(){
-  try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs})); return true; }
+  try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs,user:state.user,hidden:state.hidden,reports:state.reports})); return true; }
   catch(e){ return false; }
 }
 const allProps = () => SAMPLE.concat(state.userProps);
@@ -944,16 +973,24 @@ let viewer = null;
 
 /* ---------- Router ---------- */
 function route(){
-  const h = (location.hash || "#browse").slice(1);
+  const h = (location.hash || "#home").slice(1);
   if (viewer){ viewer.destroy(); viewer = null; }
   $$(".nav a").forEach(a => a.classList.toggle("on", a.dataset.nav === (h.startsWith("property-") ? "browse" : h)));
   const old = $("#app"), app = old.cloneNode(false); old.replaceWith(app);   // fresh element drops old listeners
-  if (h.startsWith("property-")) renderProperty(app, h.slice(9));
+  const need = {owner:"owner",list:"owner",visits:"buyer",admin:"admin"}[h];
+  if (need && (!state.user || state.user.role!==need)) { state.afterLogin = h; renderLogin(app, need); }
+  else if (h==="login") renderLogin(app);
+  else if (h==="home") renderHome(app);
+  else if (h==="rera") renderRera(app);
+  else if (h==="saved") renderSaved(app);
+  else if (h==="visits") renderVisits(app);
+  else if (h==="admin") renderAdmin(app);
+  else if (h.startsWith("property-")) renderProperty(app, h.slice(9));
   else if (h==="compare") renderCompare(app);
   else if (h==="list") renderList(app);
   else if (h==="owner") renderOwner(app);
   else renderBrowse(app);
-  updateCompareUI();
+  updateCompareUI(); drawAuth();
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange", route);
@@ -983,7 +1020,7 @@ function updateCompareUI(){
 const BUDGETS = {"":[0,Infinity],"u50":[0,5e6],"50-100":[5e6,1e7],"100-200":[1e7,2e7],"200-400":[2e7,4e7],"400":[4e7,Infinity]};
 function filtered(){
   const f = state.filters, [lo,hi] = BUDGETS[f.budget];
-  let list = allProps().filter(p =>
+  let list = allProps().filter(p => !state.hidden.includes(p.id)).filter(p =>
     (!f.city || p.city===f.city) && p.price>=lo && p.price<hi &&
     (!f.bhk || (f.bhk==="4" ? p.bhk>=4 : p.bhk===+f.bhk)) &&
     (!f.type || p.type===f.type) &&
@@ -998,41 +1035,21 @@ function filtered(){
 }
 function cardHtml(p){
   return `<article class="card">
-    <a class="card-media" href="#property-${p.id}"><img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy"><div class="badges"><span class="badge">For sale</span><span class="badge tour-badge">360° tour</span></div></a>
+    <a class="card-media" href="#property-${p.id}"><img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy"><button class="heart" type="button" data-fav="${p.id}" aria-pressed="${state.favs.includes(p.id)}" aria-label="Save ${esc(p.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></button><div class="badges"><span class="badge">Sample listing</span><span class="badge tour-badge">360° tour</span></div></a>
     <div class="card-body">
       <h3><a href="#property-${p.id}">${esc(p.title)}</a></h3>
       <p class="loc-line">${ICON.pin}${esc(p.locality)}, ${esc(p.city)}</p>
       <div class="stats-row"><div>${ICON.bed}<span class="num">${p.bhk}</span><small>Beds</small></div><div>${ICON.bath}<span class="num">${bathsOf(p)}</span><small>Baths</small></div><div>${ICON.area}<span class="num">${p.sqft.toLocaleString("en-IN")}</span><small>Sq Ft</small></div></div>
       <div class="price-row"><span class="price num">${fmtPrice(p.price)}</span><span class="ppsf num">${inr(ppsf(p))}/sq ft</span></div>
     </div>
-    <div class="card-foot"><label class="cmp-toggle" for="cmp-${p.id}"><input type="checkbox" id="cmp-${p.id}" data-cmp="${p.id}" ${state.compare.includes(p.id)?"checked":""}> Compare</label><span class="muted num">EMI ${fmtEmi(defaultEmi(p))}/mo</span></div>
+    <div class="card-foot"><label class="cmp-toggle" for="cmp-${p.id}"><input type="checkbox" id="cmp-${p.id}" data-cmp="${p.id}" ${state.compare.includes(p.id)?"checked":""}> Compare</label><span class="muted num">EMI ${fmtEmi(defaultEmi(p))}/mo</span><button class="btn small ghost" type="button" data-report="${p.id}">Report</button></div>
   </article>`;
 }
 function renderBrowse(app){
   const f = state.filters;
   const feat = allProps().slice().sort((a,b)=>b.price-a.price)[0];
   app.innerHTML = `
-  <section class="lux-hero">
-    <img class="bg" src="${imageFor({id:"hero",type:"Villa",pal:0},"exterior")}" alt="">
-    <div class="hero-in">
-      <div>
-        <span class="eyebrow">Find more than a home.</span>
-        <h1 class="hero-h1">Find your<br><em>place</em><br>to thrive.</h1>
-        <p class="hero-sub">Curated properties. Expert guidance. Extraordinary living, explored room by room in 360° before you visit.</p>
-        <div class="hero-cta">
-          <button class="btn primary" type="button" data-scroll="results">Explore Properties <span class="arrow">→</span></button>
-          <a class="btn ghost" href="#property-${feat.id}">Take the 360° tour</a>
-        </div>
-      </div>
-      <aside class="glass feat" aria-label="Exclusive listing">
-        <span class="eyebrow">Exclusive listing</span>
-        <h2>${esc(feat.title)}</h2>
-        <p class="where">${ICON.pin}${esc(feat.locality)}, ${esc(feat.city)}</p>
-        <div class="feat-stats"><div>${ICON.bed}<span class="num">${feat.bhk}</span><small>Beds</small></div><div>${ICON.bath}<span class="num">${bathsOf(feat)}</span><small>Baths</small></div><div>${ICON.area}<span class="num">${feat.sqft.toLocaleString("en-IN")}</span><small>Sq Ft</small></div></div>
-        <div class="feat-foot"><div><div class="price num">${fmtPrice(feat.price)}</div><a class="view" href="#property-${feat.id}" style="margin-top:2px">View Property</a></div><a class="view" href="#property-${feat.id}" aria-label="View ${esc(feat.title)}"><span class="arrow">→</span></a></div>
-      </aside>
-    </div>
-  </section>
+  <div class="section-head" style="margin-top:32px"><div><span class="eyebrow">Buyer</span><h1 style="margin-top:8px">Find a home</h1><p>Pick what you want, then open a home to see photos, the floor plan and a 360° tour.</p></div></div>
 
   <form class="filters" id="filters" aria-label="Find a home">
     <div class="searchbar">
@@ -1040,12 +1057,12 @@ function renderBrowse(app){
       <div class="sb-field"><label for="f-city">Location</label><select class="input" id="f-city"><option value="">Any location</option>${CITIES.map(c=>`<option ${f.city===c?"selected":""}>${c}</option>`).join("")}</select></div>
       <div class="sb-field"><label for="f-type">Property type</label><select class="input" id="f-type"><option value="">Any type</option>${TYPES.map(t=>`<option ${f.type===t?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="sb-field"><label for="f-budget">Price range</label><select class="input" id="f-budget">${[["","Any budget"],["u50","Under ₹50 L"],["50-100","₹50 L – ₹1 Cr"],["100-200","₹1 – 2 Cr"],["200-400","₹2 – 4 Cr"],["400","Above ₹4 Cr"]].map(([v,l])=>`<option value="${v}" ${f.budget===v?"selected":""}>${l}</option>`).join("")}</select></div>
-      <button type="button" class="btn cta" data-scroll="results">Search Properties</button>
+      <button type="button" class="btn cta" data-scroll="results">Show homes</button>
     </div>
   </form>
 
   <div class="head-row" id="results">
-    <div><span class="eyebrow">Featured properties</span><h2>Exceptional homes.<br><span>Extraordinary lifestyles.</span></h2></div>
+    <div><span class="eyebrow">Homes</span><h2>All homes</h2></div>
     <p class="muted" style="max-width:34ch">Tick “Compare” on up to 3 homes to see them side by side.</p>
   </div>
   <div class="filter-extra" id="extra">
@@ -1055,12 +1072,6 @@ function renderBrowse(app){
   <div class="results-head"><span class="muted" id="count"></span></div>
   <div class="grid" id="grid"></div>
 
-  <section class="values" aria-label="Why Ghar360">
-    <div class="value">${ICON.gem}<h3>Expert Guidance</h3><p>Local expertise, honest price-per-sq-ft maths and EMI planning on every home.</p></div>
-    <div class="value">${ICON.home}<h3>Curated Listings</h3><p>Every listing comes with an interactive floor plan and room-by-room photos.</p></div>
-    <div class="value">${ICON.key}<h3>Seamless Experience</h3><p>From 360° tour to booked visit, with live slot availability and owner confirmation.</p></div>
-    <div class="value">${ICON.chart}<h3>Smart Investment</h3><p>Compare up to three homes side by side and see which one wins on value.</p></div>
-  </section>
   <footer>Ghar360 demo. Sample listings and illustrations are for demonstration. Listings and bookings you add are saved in this browser.</footer>`;
   const draw = () => {
     const list = filtered();
@@ -1280,7 +1291,7 @@ function renderProperty(app, id){
   });
   const side = () => {
     const mine = state.bookings.filter(b => b.propId===p.id && b.created > Date.now()-864e5*30 && b.id===state.lastBooking);
-    if (mine.length){ const b = mine[0]; $("#visitSide").innerHTML = `<span class="okmark">✓</span><h3 style="font-size:26px">Visit requested</h3><p><b>${fmtDate(b.date,{weekday:"long",day:"numeric",month:"long"})}</b> at <b>${b.time}</b> · ${esc(b.mode)}</p><p class="muted">${esc(p.owner)} can now see this request in the owner dashboard. You'll get a confirmation on ${esc(b.phone)} once they accept.</p><p><span class="status ${b.status}">${b.status}</span></p><a class="btn" href="#owner" id="seeOwner">See it as the owner</a>`; $("#seeOwner").onclick = () => state.ownerView = p.owner; }
+    if (mine.length){ const b = mine[0]; $("#visitSide").innerHTML = `<span class="okmark">✓</span><h3 style="font-size:26px">Visit requested</h3><p><b>${fmtDate(b.date,{weekday:"long",day:"numeric",month:"long"})}</b> at <b>${b.time}</b> · ${esc(b.mode)}</p><p class="muted">${esc(p.owner)} can now see this request in the owner dashboard. You'll get a confirmation on ${esc(b.phone)} once they accept.</p><p><span class="status ${b.status}">${statusLabel(b.status)}</span></p><a class="btn" href="#owner" id="seeOwner">See it as the owner</a>`; $("#seeOwner").onclick = () => state.ownerView = p.owner; }
     else { const upcoming = state.bookings.filter(b=>b.propId===p.id && b.status!=="Declined").length; $("#visitSide").innerHTML = `<h3 style="font-size:26px">How visits work</h3><ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Pick a date and a free time slot. Booked slots are crossed out.</li><li>The owner gets your request in their dashboard.</li><li>They confirm or suggest another time.</li></ol><p class="muted" style="margin-top:6px">${upcoming} other ${upcoming===1?"visit is":"visits are"} already scheduled for this home.</p>`; }
   };
   side();
@@ -1293,7 +1304,8 @@ function renderProperty(app, id){
     if (phone.length !== 10) return err.textContent = "Enter a 10-digit mobile number.";
     err.textContent = "";
     const b = {id:"b"+Date.now(),propId:p.id,date:v.date,time:v.time,name,phone,mode:v.mode,note:$("#v-note").value.trim(),status:"Pending",created:Date.now()};
-    state.bookings.push(b); state.lastBooking = b.id; persist();
+    if (cloud.session) b.buyerId = cloud.session.user.id;
+    state.bookings.push(b); state.lastBooking = b.id; persist(); cloud.sendBooking(b);
     v.time = null; drawTimes(); side(); $("#visitForm").reset();
     toast(`Visit requested for ${fmtDate(b.date)} at ${b.time}.`);
   });
@@ -1541,7 +1553,7 @@ function renderOwner(app){
   <div class="panel" style="margin-bottom:22px">
     <div style="padding:18px 18px 6px"><h2 style="font-size:28px">Visit requests</h2></div>
     <div class="tbl-wrap">${bks.length ? `<table class="tbl"><thead><tr><th>When</th><th>Buyer</th><th>Home</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody>
-      ${bks.map(b=>{ const p = getProp(b.propId); return `<tr><td class="num"><b>${fmtDate(b.date)}</b><div class="muted">${b.time}</div></td><td><b>${esc(b.name)}</b><div class="muted num">${esc(b.phone)}</div>${b.note?`<div class="muted" style="font-size:13px">“${esc(b.note)}”</div>`:""}</td><td><a href="#property-${p.id}">${esc(p.title)}</a></td><td>${esc(b.mode)}</td><td><span class="status ${b.status}">${b.status}</span></td><td>${b.status==="Pending"?`<div style="display:flex;gap:6px"><button class="btn small primary" type="button" data-ok="${b.id}">Confirm</button><button class="btn small" type="button" data-no="${b.id}">Decline</button></div>`:`<button class="btn small ghost" type="button" data-undo="${b.id}">Undo</button>`}</td></tr>`; }).join("")}
+      ${bks.map(b=>{ const p = getProp(b.propId); return `<tr><td class="num"><b>${fmtDate(b.date)}</b><div class="muted">${b.time}</div></td><td><b>${esc(b.name)}</b><div class="muted num">${esc(b.phone)}</div>${b.note?`<div class="muted" style="font-size:13px">“${esc(b.note)}”</div>`:""}</td><td><a href="#property-${p.id}">${esc(p.title)}</a></td><td>${esc(b.mode)}</td><td><span class="status ${b.status}">${statusLabel(b.status)}</span></td><td>${b.status==="Pending"?`<div style="display:flex;gap:6px"><button class="btn small primary" type="button" data-ok="${b.id}">Confirm</button><button class="btn small" type="button" data-no="${b.id}">Decline</button></div>`:`<button class="btn small ghost" type="button" data-undo="${b.id}">Undo</button>`}</td></tr>`; }).join("")}
       </tbody></table>` : `<p class="muted" style="padding:6px 18px 20px">No visit requests yet. When a buyer books a visit on one of your listings, it shows up here.</p>`}</div>
   </div>
   <div class="panel" style="margin-bottom:40px">
@@ -1553,12 +1565,271 @@ function renderOwner(app){
   $("#o-sel").onchange = e => { state.ownerView = e.target.value; renderOwner(app); };
   app.onclick = e => {
     const ok = e.target.closest("[data-ok]"), no = e.target.closest("[data-no]"), un = e.target.closest("[data-undo]");
-    const set = (id, s) => { const b = state.bookings.find(x=>x.id===id); if (b){ b.status = s; persist(); renderOwner(app); toast(s==="Pending" ? "Moved back to pending." : `Visit ${s.toLowerCase()}. ${esc(b.name)} will be notified.`); } };
+    const set = (id, s) => { const b = state.bookings.find(x=>x.id===id); if (b){ b.status = s; persist(); cloud.setStatus(b, s); renderOwner(app); toast(s==="Pending" ? "Moved back to pending." : `Visit ${s.toLowerCase()}. ${esc(b.name)} will be notified.`); } };
     if (ok) set(ok.dataset.ok,"Confirmed"); if (no) set(no.dataset.no,"Declined"); if (un) set(un.dataset.undo,"Pending");
   };
 }
 
+/* ---------- Bengaluru projects from the public K-RERA registry ---------- */
+const RERA_URL = "https://rera.karnataka.gov.in/viewAllProjects";
+const RERA = [{"n":"Prestige JRC Signature Towers","p":"Prestige Alta Vista Properties LLP,Prestige Beta Projects (P),Sri Sai Mourya Estates and Tech Park","r":"PRM/KA/RERA/1251/446/PR/231126/009123"},{"n":"ADVITHIYA SHREYAS","p":"Advithiya Developers","r":"PRM/KA/RERA/1251/446/PR/201126/009121"},{"n":"MAYUR TRANQUIL","p":"RAMASIRI VISIONS LLP","r":"PRM/KA/RERA/1251/308/PR/191126/009116"},{"n":"THE EIGHTY - CARMEL HEIGHTS","p":"M/s Oceanus Dwellings Private Limited","r":"PRM/KA/RERA/1251/446/PR/191126/009114"},{"n":"IN THE WAKE OF LIGHT","p":"M/s. 42 Estates","r":"PRM/KA/RERA/1251/310/PR/191126/009113"},{"n":"ARYAN ALTURRA","p":"ARYAN MILESTONES","r":"PRM/KA/RERA/1251/310/PR/171126/009110"},{"n":"SLV SAI GARDENIA PHASE -2","p":"M/S SLV ASSOCIATES","r":"PRM/KA/RERA/1251/310/PR/171126/009107"},{"n":"Bold Alturas","p":"Bold Buildtech Pvt Ltd","r":"PRM/KA/RERA/1251/446/PR/171126/009106"},{"n":"HM Eterno","p":"HM Infratech Private Limited","r":"PRM/KA/RERA/1251/309/PR/171126/009105"},{"n":"SAI FORTUNE","p":"SVS INFRA","r":"PRM/KA/RERA/1251/308/PR/171126/009103"},{"n":"PSR VANASREE PHASE-III","p":"M/s PSR BUILDERS AND DEVELOPERS","r":"PRM/KA/RERA/1251/446/PR/171126/009102"},{"n":"OAKVILLE PHASE II","p":"MH Properties","r":"PRM/KA/RERA/1251/310/PR/171126/009101"},{"n":"TG PRIVE","p":"M/s TG URBAN REALITY","r":"PRM/KA/RERA/1251/310/PR/131126/009099"},{"n":"Prestige Avon","p":"PRESTIGE ESTATES PROJECTS LTD","r":"PRM/KA/RERA/1251/309/PR/131126/009097"},{"n":"SHREE VARI AERIS","p":"SHREE VARI PROJECTS","r":"PRM/KA/RERA/1251/309/PR/111126/009094"},{"n":"SLV MIRAE","p":"SLV ESTATES","r":"PRM/KA/RERA/1251/446/PR/111126/009092"},{"n":"Floris & Commercial at Brigade Autograph","p":"Ananthay Properties Private Limited","r":"PRM/KA/RERA/1251/446/PR/071126/009091"},{"n":"SAIBYA SANCTUARY","p":"SAIBYA HOMES LLP","r":"PRM/KA/RERA/1251/309/PR/031126/009077"},{"n":"KGF ECITY CREST","p":"ZAM ZAM BUILDERS AND DEVELOPERS  PRIVATE LIMITED","r":"PRM/KA/RERA/1251/308/PR/031126/009076"},{"n":"TAMARIND VILLAS","p":"Anil V Reddy and C Kanthamma","r":"PRM/KA/RERA/1251/308/PR/031126/009075"},{"n":"SHREE VARI AURA","p":"SHREE VARI PROJECTS","r":"PRM/KA/RERA/1251/446/PR/311026/009071"},{"n":"HASIRU VISTHARA","p":"Hasiru Realty LLP","r":"PRM/KA/RERA/1251/310/PR/311026/009069"},{"n":"CANDEUR ICON PHASE II","p":"M/s CANDEUR CONSTRUCTIONS","r":"PRM/KA/RERA/1251/446/PR/311026/009067"},{"n":"CANDEUR ICON PHASE I","p":"M/s CANDEUR CONSTRUCTIONS","r":"PRM/KA/RERA/1251/446/PR/311026/009066"},{"n":"Eswar Sripati","p":"Eswar Constructions","r":"PRM/KA/RERA/1251/472/PR/311026/009065"},{"n":"MANA SKANDA THE RIGHT LIFE T14-18","p":"NEOBUILD VENTURES LLP","r":"PRM/KA/RERA/1251/308/PR/301026/009064"},{"n":"Trident Saroja Vihar","p":"Trident Developers","r":"PRM/KA/RERA/1251/472/PR/301026/009063"},{"n":"SATTVA AMRITYA","p":"Sattva Resi Private Limited","r":"PRM/KA/RERA/1251/308/PR/301026/009061"},{"n":"Sri Nandana Signature","p":"Sri Nandana Infra","r":"PRM/KA/RERA/1251/308/PR/301026/009060"},{"n":"SRI NANDANA PARADISE","p":"SRI NANDANA INFRA","r":"PRM/KA/RERA/1251/308/PR/301026/009059"},{"n":"SRI SAI NANDANA ARISE","p":"SRI SAI NANDANA BUILDERS","r":"PRM/KA/RERA/1251/308/PR/301026/009058"},{"n":"BREEZE AND BLOOM BY ARCHISH INFRA","p":"ARCHISH INFRA","r":"PRM/KA/RERA/1251/308/PR/291026/009054"},{"n":"DivyaSree Quiet Side","p":"DIVYASREE INFRASTRUCTURE PROJECTS PRIVATE LIMITED","r":"PRM/KA/RERA/1251/472/PR/291026/009050"},{"n":"ZED WINDSOR","p":"ZED ENTERPRISES","r":"PRM/KA/RERA/1251/310/PR/281026/009047"},{"n":"MANA SKANDA THE RIGHT LIFE T12A&B","p":"NEOBUILD VENTURES LLP","r":"PRM/KA/RERA/1251/308/PR/281026/009045"},{"n":"BAVANTICA BY BHAVISHA HOMES","p":"BAVISHA DECORS","r":"PRM/KA/RERA/1251/308/PR/271026/009042"},{"n":"Stonebridge Grand Maxoria","p":"M/s Stonne Bridge Constructions Private Limited","r":"PRM/KA/RERA/1251/309/PR/271026/009041"},{"n":"GEOWN OASIS PHASE - 4","p":"GEOWN CASPER PROPERTIES PRIVATE LIMITED","r":"PRM/KA/RERA/1251/308/PR/231026/009037"},{"n":"Disha Whitehill Towers","p":"Disha Whitehill Properties LLP","r":"PRM/KA/RERA/1251/446/PR/191026/009036"},{"n":"ELEGANT PARADISE","p":"ELEGANT PARADISE","r":"PRM/KA/RERA/1251/310/PR/191026/009034"},{"n":"WINDSOR VERDANT","p":"FISCHER HOMES LLP","r":"PRM/KA/RERA/1251/310/PR/191026/009033"},{"n":"Dwarakamai Apex- 4","p":"DWARAKAMAI BUILDERS AND DEVELOPERS PRIVATE LIMITED & CREATION SHELTERS WHITEFIELD LLP","r":"PRM/KA/RERA/1251/446/PR/191026/009030"},{"n":"NVG SEATTLE","p":"NVG DEVELOPERS PRIVATE LIMITED","r":"PRM/KA/RERA/1251/309/PR/151026/009026"},{"n":"PARADISE CREST","p":"P.C PROPERTIES & DEVELOPERS","r":"PRM/KA/RERA/1251/308/PR/151026/009025"},{"n":"SUKALPA LEGACY","p":"SUKALPA PARK VIEW","r":"PRM/KA/RERA/1251/310/PR/141026/009024"},{"n":"TULASI RESIDENCY","p":"K R MUDDAIAH AND C THULASAMMA","r":"PRM/KA/RERA/1251/310/PR/141026/009022"},{"n":"G K SUNRISE GLORIA","p":"ANTHONY KIRAN G","r":"PRM/KA/RERA/1251/308/PR/141026/009019"},{"n":"DHARA KALPA","p":"Dhara Home Spaces","r":"PRM/KA/RERA/1251/309/PR/131026/009018"},{"n":"ANANDAA AIRA","p":"ANANDAA VENTURES","r":"PRM/KA/RERA/1251/308/PR/121026/009011"},{"n":"NVT WHISPERING HUES","p":"M/s NVT QUALITY LIFESTYLE VENTURES LLP","r":"PRM/KA/RERA/1251/308/PR/121026/009009"},{"n":"SIGNATURE CNR MARVEL","p":"SIGNATURE DWELLINGS PRIVATE LIMITED","r":"PRM/KA/RERA/1251/308/PR/091026/009008"},{"n":"Urbanize Essencia","p":"URBANIZE LAND HOLDINGS PRIVATE LIMITED","r":"PRM/KA/RERA/1251/308/PR/091026/009007"},{"n":"J V Green Valley","p":"SRINIVASULU G","r":"PRM/KA/RERA/1251/472/PR/081026/009005"},{"n":"SILVER HORIZON","p":"GREEN EDGE INFRACON","r":"PRM/KA/RERA/1251/446/PR/071026/009002"},{"n":"SIDVIN SYMMETRA","p":"SIDVIN PROPERTIES","r":"PRM/KA/RERA/1251/308/PR/071026/009001"},{"n":"DMR LEGACY","p":"N Kariyappa","r":"PRM/KA/RERA/1251/310/PR/071026/008999"},{"n":"AMRUTHA MMK LUMINA","p":"M/s AMRUTHA CONSTRUCTIONS","r":"PRM/KA/RERA/1251/446/PR/071026/008998"},{"n":"MANA SKANDA THE RIGHT LIFE T10 & T11","p":"NEOBUILD VENTURES LLP","r":"PRM/KA/RERA/1251/308/PR/061026/008995"},{"n":"SKYLINE HAVEN-2","p":"SV INFRA HOMES","r":"PRM/KA/RERA/1251/308/PR/061026/008994"},{"n":"ABHEE CITY URBAN GLENN PHASE II","p":"ABHEE VENTURES PRIVATE LIMITED","r":"PRM/KA/RERA/1251/308/PR/300926/008986"},{"n":"CAMELLIA VITAL","p":"Camellia Infrastructures","r":"PRM/KA/RERA/1251/446/PR/300926/008983"},{"n":"ADITRI TULIPS","p":"ADITRI TULIPS","r":"PRM/KA/RERA/1251/308/PR/290926/008977"},{"n":"Rosevista Grande","p":"M/S. TAAPASI PROPERTIES","r":"PRM/KA/RERA/1251/472/PR/290926/008976"},{"n":"Level Up by Livingwalls","p":"VDB Infra and Realty Pvt Ltd & Inspira Builders LLP","r":"PRM/KA/RERA/1251/310/PR/290926/008974"},{"n":"SHIVA PRASAD ENCLAVE","p":"SURYANARAYANA Y N","r":"PRM/KA/RERA/1251/309/PR/280926/008973"},{"n":"SRI VAARI RESIDENCY","p":"Sri Vaari Sri Gruham","r":"PRM/KA/RERA/1251/309/PR/280926/008972"},{"n":"VENKATADRI PARK","p":"VENKATADRI DEVELOPERS","r":"PRM/KA/RERA/1251/446/PR/280926/008971"},{"n":"SPLENDID EVORA","p":"SPLENDID PROPERTIES","r":"PRM/KA/RERA/1251/308/PR/250926/008969"},{"n":"DIVINE MEADOWS PHASE 2","p":"MAX GLOBAL DEVELOPERS","r":"PRM/KA/RERA/1251/308/PR/230926/008967"},{"n":"SRI LAKSHMI VALLABHA VISTA","p":"SRI LAKSHMI VALLABHA BUILDERS LLP","r":"PRM/KA/RERA/1251/309/PR/220926/008958"},{"n":"PRANA","p":"SHREEMANTH DEVELOPERS","r":"PRM/KA/RERA/1251/308/PR/220926/008956"},{"n":"VRUKSHA GROVE","p":"JAYALAKSHMI EXPORTS AND IMPORTS PRIVATE LIMITED","r":"PRM/KA/RERA/1251/310/PR/180926/008949"},{"n":"Provident Equinox 6","p":"Provident Housing Limited","r":"PRM/KA/RERA/1251/310/PR/180926/008948"},{"n":"SATTVA AANGANE","p":"Sattva Resi Private Limited","r":"PRM/KA/RERA/1251/446/PR/180926/008944"},{"n":"Prestige Parklane","p":"APEX REALTY MANAGEMENT PRIVATE LIMITED","r":"PRM/KA/RERA/1251/309/PR/150926/008941"},{"n":"JD SIGNATURE","p":"JD DEVELOPERS AND PROMOTERS","r":"PRM/KA/RERA/1251/310/PR/110926/008940"},{"n":"BANYAN TREE","p":"VENKATESH P SARATHY","r":"PRM/KA/RERA/1251/310/PR/110926/008939"},{"n":"MLN Heights","p":"Grib awaas builders LLP","r":"PRM/KA/RERA/1251/309/PR/110926/008938"},{"n":"M5 ECHELON","p":"Mahendra Homes Private Limited","r":"PRM/KA/RERA/1251/308/PR/110926/008937"},{"n":"Nikoo Homes 9 Alpine Bhartiya Garden Hill Phase-2","p":"Bhartiya Urban Pvt Ltd","r":"PRM/KA/RERA/1251/309/PR/100926/008931"}];
+function renderRera(app){
+  const draw = q => {
+    const t = q.trim().toLowerCase();
+    const list = RERA.filter(x => !t || (x.n+" "+x.p+" "+x.r).toLowerCase().includes(t));
+    $("#reraCount").textContent = list.length + " of " + RERA.length + " projects";
+    $("#reraList").innerHTML = list.length ? list.map(x => `<article class="panel" style="padding:18px;display:grid;gap:6px">
+      <span class="status Confirmed" style="justify-self:start">RERA registered</span>
+      <h3 style="font-size:22px">${esc(x.n)}</h3>
+      <p class="muted" style="margin:0">Builder: ${esc(x.p)}</p>
+      <p class="muted num" style="margin:0;font-size:12.5px;word-break:break-all">${esc(x.r)}</p>
+    </article>`).join("") : `<p class="muted">No project matches that search.</p>`;
+  };
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Bengaluru</span><h1 style="margin-top:8px">Registered projects in Bengaluru</h1>
+    <p>Real projects from the Karnataka RERA government registry (latest ${RERA.length} Bengaluru Urban registrations). The registry gives the project name, builder and RERA number only. It does not list prices or photos, so check those with the builder. <a href="${RERA_URL}" target="_blank" rel="noopener">Open the official registry</a></p></div></div>
+  <div class="filters" style="margin-bottom:14px"><div class="searchbar"><div class="sb-field"><label for="reraQ">Search project, builder or RERA number</label><input class="input" id="reraQ" type="search" placeholder="e.g. Prestige, Brigade"></div></div></div>
+  <p class="muted" id="reraCount"></p>
+  <div class="grid" id="reraList" style="margin-bottom:40px"></div>`;
+  $("#reraQ").oninput = e => draw(e.target.value);
+  draw("");
+}
+
+/* ---------- Home: three equal sections ---------- */
+function renderHome(app){
+  const tile = (role, who, title, steps, btn, href) => `<div class="panel" style="padding:26px;display:flex;flex-direction:column;gap:14px">
+    <span class="eyebrow">${who}</span><h2 style="font-size:30px">${title}</h2>
+    <ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:6px">${steps.map(x=>`<li>${x}</li>`).join("")}</ol>
+    <a class="btn cta" href="${href}" style="margin-top:auto;align-self:flex-start">${btn} <span class="arrow">→</span></a></div>`;
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360</span><h1 style="margin-top:8px">What would you like to do?</h1><p>Choose one. Each section is its own set of simple pages.</p></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));padding-top:6px;margin-bottom:40px">
+    ${tile("buyer","I want a home","Buyer",["Search and filter homes","Look at photos, floor plan and 360° tour","Save or compare, then ask for a visit"],"Find homes","#browse")}
+    ${tile("owner","I have a property","Owner / agent",["Sign in and add your property","Upload photos","Accept or decline visit requests"],"Owner area","#owner")}
+    ${tile("admin","I manage the site","Admin",["See reported listings","Check the details","Hide or restore a listing"],"Admin area","#admin")}
+  </div>`;
+}
+
+/* ---------- Supabase (optional) ----------
+   Leave both values empty to run fully in the browser.
+   To use the database: run supabase/schema.sql and supabase/seed.sql, then paste
+   the Project URL and anon key from Supabase > Project Settings > API. */
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+const cloud = {
+  on: !!(SUPABASE_URL && SUPABASE_ANON_KEY),
+  warned: false,
+  isSample: id => /^\d+$/.test(String(id)),
+  uid: id => /^\d+$/.test(String(id)) ? "00000000-0000-0000-0000-" + String(id).padStart(12,"0") : id,
+  rid: u => u.startsWith("00000000-0000-0000-0000-") ? String(+u.slice(-12)) : u,
+  st: {Pending:"requested",Confirmed:"accepted",Declined:"declined"},
+  stBack: {requested:"Pending",accepted:"Confirmed",declined:"Declined"},
+  session: (() => { try { return JSON.parse(localStorage.getItem("ghar360.session")); } catch(e){ return null; } })(),
+  saveSession(x){ this.session = x; try { x ? localStorage.setItem("ghar360.session", JSON.stringify(x)) : localStorage.removeItem("ghar360.session"); } catch(e){} },
+  async token(){
+    const x = this.session;
+    if (!x) return SUPABASE_ANON_KEY;
+    if (x.expires_at - 60 < Date.now()/1000){
+      try {
+        const r = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {method:"POST", headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"}, body:JSON.stringify({refresh_token:x.refresh_token})});
+        if (!r.ok) throw new Error("refresh failed");
+        const j = await r.json(); this.saveSession({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Math.floor(Date.now()/1000)+j.expires_in, user:x.user});
+      } catch(e){ this.saveSession(null); state.user = null; persist(); return SUPABASE_ANON_KEY; }
+    }
+    return this.session.access_token;
+  },
+  async authCall(path, body){
+    const r = await fetch(SUPABASE_URL + "/auth/v1/" + path, {method:"POST", headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.msg || j.error_description || j.message || "Something went wrong. Try again.");
+    return j;
+  },
+  async loadUser(){
+    const u = this.session && this.session.user; if (!u) return null;
+    const rows = await this.req("GET", "profiles?id=eq." + u.id + "&select=full_name,role");
+    const pr = rows && rows[0]; const role = pr ? pr.role : "buyer";
+    const labels = {buyer:"Home buyer", owner:"Owner / agent", admin:"Platform admin"};
+    state.user = {id:u.id, email:u.email, role, name:(pr && pr.full_name) || u.email.split("@")[0], label:labels[role]};
+    if (role === "owner") state.ownerView = state.user.name;
+    persist(); return state.user;
+  },
+  async signIn(email, password){
+    const j = await this.authCall("token?grant_type=password", {email, password});
+    this.saveSession({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Math.floor(Date.now()/1000)+j.expires_in, user:{id:j.user.id,email:j.user.email}});
+    await this.loadUser(); await this.pull();
+  },
+  async signUp(email, password, name, role){
+    const j = await this.authCall("signup", {email, password, data:{full_name:name, role}});
+    if (j.access_token){
+      this.saveSession({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Math.floor(Date.now()/1000)+j.expires_in, user:{id:j.user.id,email:j.user.email}});
+      await this.loadUser(); await this.pull(); return true;
+    }
+    return false;   // email confirmation is switched on in Supabase
+  },
+  signOut(){ this.saveSession(null); state.user = null; state.favs = []; persist(); },
+  async req(method, path, body, prefer){
+    if (!this.on) return null;
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {method, headers:{apikey:SUPABASE_ANON_KEY, Authorization:"Bearer "+(await this.token()), "Content-Type":"application/json", Prefer:prefer||"return=minimal"}, body: body ? JSON.stringify(body) : undefined});
+      if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0,120));
+      return prefer === "return=representation" || method === "GET" ? await r.json() : true;
+    } catch (e) {
+      console.warn("Supabase:", e.message);
+      if (!this.warned){ this.warned = true; toast("Could not reach the database. Your changes are saved in this browser."); }
+      return null;
+    }
+  },
+  async sendBooking(b){
+    if (!this.on || !this.isSample(b.propId)) return;
+    const rows = await this.req("POST","visit_requests",{property_id:this.uid(b.propId),buyer_id:this.session?this.session.user.id:null,buyer_name:b.name,buyer_phone:b.phone,visit_date:b.date,visit_time:b.time,mode:b.mode==="Video call"?"video_call":"in_person",note:b.note||null,status:"requested"},"return=representation");
+    if (rows && rows[0]){ b.cloudId = rows[0].id; persist(); }
+  },
+  fav(propId, on){
+    if (!this.on || !this.session || !this.isSample(propId)) return;
+    const uid = this.session.user.id, pid = this.uid(propId);
+    if (on) this.req("POST","favourites",{user_id:uid,property_id:pid},"resolution=ignore-duplicates");
+    else this.req("DELETE","favourites?user_id=eq."+uid+"&property_id=eq."+pid);
+  },
+  setStatus(b, s){ if (this.on && b.cloudId) this.req("PATCH","visit_requests?id=eq."+b.cloudId,{status:this.st[s],decided_at:new Date().toISOString()}); },
+  report(propId, by){ if (this.on && this.isSample(propId)) this.req("POST","listing_reports",{property_id:this.uid(propId),reporter_id:this.session?this.session.user.id:null,reporter_label:by}); },
+  hide(propId, on){ if (this.on && this.isSample(propId)) this.req("PATCH","properties?id=eq."+this.uid(propId),{is_hidden:on}); },
+  async pull(){
+    if (!this.on) return;
+    const [v, r, h] = await Promise.all([
+      this.req("GET","visit_requests?select=*&order=created_at.desc&limit=200"),
+      this.req("GET","listing_reports?select=property_id,reporter_label&status=eq.open&limit=500"),
+      this.req("GET","properties?select=id&is_hidden=eq.true")
+    ]);
+    if (this.session){
+      const f = await this.req("GET","favourites?select=property_id&user_id=eq."+this.session.user.id);
+      if (f) state.favs = f.map(x => this.rid(x.property_id));
+    }
+    if (v){
+      v.forEach(x => { if (state.bookings.some(b => b.cloudId === x.id)) return;
+        state.bookings.push({id:"c"+x.id,cloudId:x.id,buyerId:x.buyer_id,propId:this.rid(x.property_id),date:x.visit_date,time:x.visit_time,name:x.buyer_name,phone:x.buyer_phone,mode:x.mode==="video_call"?"Video call":"In person",note:x.note||"",status:this.stBack[x.status]||"Pending",created:Date.parse(x.created_at)}); });
+      v.forEach(x => { const b = state.bookings.find(y => y.cloudId === x.id); if (b) b.status = this.stBack[x.status] || b.status; });
+    }
+    if (r) state.reports = r.map(x => ({propId:this.rid(x.property_id),by:x.reporter_label,t:0}));
+    if (h) state.hidden = h.map(x => this.rid(x.id));
+    persist(); route();
+  }
+};
+
+/* ---------- Roles, saved, my visits, admin ---------- */
+const STATUS_LABEL = {Pending:"Requested",Confirmed:"Accepted",Declined:"Declined"};
+function statusLabel(s){ return STATUS_LABEL[s] || s; }
+const USERS = {
+  buyer:{role:"buyer",name:"Rahul Verma",label:"Home buyer"},
+  owner:{role:"owner",name:"Priya Sharma",label:"Owner / agent"},
+  admin:{role:"admin",name:"Admin",label:"Platform admin"}
+};
+function drawAuth(){
+  const u = state.user;
+  $$(".nav [data-role]").forEach(a => a.hidden = !(u && u.role===a.dataset.role));
+  $("#authBox").innerHTML = u
+    ? `<span class="muted" style="font-size:13px">${esc(u.name)} · ${esc(u.label)}</span><button class="btn small ghost" id="signOut" type="button">Sign out</button>`
+    : `<a class="btn cta small" href="#login">Sign in</a>`;
+  const so = $("#signOut"); if (so) so.onclick = () => { cloud.signOut(); state.user = null; persist(); if (location.hash==="#browse") route(); else location.hash = "#browse"; };
+}
+function renderLogin(app, need){
+  const msg = need ? `<p class="muted">This page is for the <b>${need}</b> role. Sign in with that role to continue.</p>` : `<p class="muted">${cloud.on ? "Use your email and a password." : "Demo sign-in: choose a role. No password needed."}</p>`;
+  const head = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Welcome</span><h1 style="margin-top:8px">Sign in to Ghar360</h1>${msg}</div></div>`;
+  const finish = () => { const go = state.afterLogin || {buyer:"visits",owner:"owner",admin:"admin"}[state.user.role]; state.afterLogin = null;
+    toast("Signed in as "+esc(state.user.label)+"."); if (location.hash==="#"+go) route(); else location.hash = "#"+go; };
+  if (!cloud.on){
+    app.innerHTML = head + `<div class="stats">${Object.values(USERS).map(u=>`<button class="stat panel" data-role-pick="${u.role}" type="button" style="text-align:left;cursor:pointer;padding:22px"><span>${u.label}</span><b style="font-size:24px">${u.name}</b><span class="muted">Continue as ${u.role} →</span></button>`).join("")}</div>`;
+    app.onclick = e => { const b = e.target.closest("[data-role-pick]"); if (!b) return;
+      state.user = USERS[b.dataset.rolePick]; if (state.user.role==="owner") state.ownerView = state.user.name; persist(); finish(); };
+    return;
+  }
+  let mode = "in";
+  const draw = () => {
+    app.innerHTML = head + `<form class="panel" id="authForm" style="max-width:460px;padding:24px;display:grid;gap:14px;margin-bottom:40px" novalidate>
+      <div class="chips" role="group" aria-label="Sign in or create account"><button type="button" class="chip" data-mode="in" aria-pressed="${mode==="in"}">Sign in</button><button type="button" class="chip" data-mode="up" aria-pressed="${mode==="up"}">Create account</button></div>
+      ${mode==="up"?`<div class="field"><label class="lbl" for="a-name">Your name</label><input class="input" id="a-name" autocomplete="name" required></div>
+      <div class="field"><label class="lbl" for="a-role">I am a</label><select class="input" id="a-role"><option value="buyer">Home buyer</option><option value="owner">Owner / agent</option></select></div>`:""}
+      <div class="field"><label class="lbl" for="a-email">Email</label><input class="input" id="a-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label class="lbl" for="a-pass">Password</label><input class="input" id="a-pass" type="password" autocomplete="${mode==="up"?"new-password":"current-password"}" minlength="6" required></div>
+      <p class="muted" id="a-err" style="color:var(--bad);margin:0;min-height:1.2em" role="alert"></p>
+      <button class="btn cta" id="a-go" type="submit">${mode==="up"?"Create account":"Sign in"}</button>
+      ${mode==="up"?`<p class="muted" style="margin:0;font-size:13px">Admin accounts are created by the site team.</p>`:""}</form>`;
+    $$("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); });
+    $("#authForm").onsubmit = async e => {
+      e.preventDefault(); const err = $("#a-err"), go = $("#a-go");
+      const email = $("#a-email").value.trim(), pass = $("#a-pass").value, name = mode==="up" ? $("#a-name").value.trim() : "";
+      if (!/^\S+@\S+\.\S+$/.test(email)) return err.textContent = "Enter a valid email address.";
+      if (pass.length < 6) return err.textContent = "Password needs at least 6 characters.";
+      if (mode==="up" && name.length < 2) return err.textContent = "Enter your name.";
+      err.textContent = ""; go.disabled = true; go.textContent = "Please wait…";
+      try {
+        if (mode==="up"){ const ok = await cloud.signUp(email, pass, name, $("#a-role").value);
+          if (!ok){ go.disabled = false; go.textContent = "Create account"; err.style.color = "var(--good)"; return err.textContent = "Account created. Check your email to confirm, then sign in."; } }
+        else await cloud.signIn(email, pass);
+        if (!state.user) throw new Error("Could not load your profile. Try again.");
+        finish();
+      } catch(ex){ go.disabled = false; go.textContent = mode==="up"?"Create account":"Sign in"; err.style.color = "var(--bad)"; err.textContent = ex.message; }
+    };
+  };
+  draw(); app.onclick = null;
+}
+function renderSaved(app){
+  const list = state.favs.map(getProp).filter(p => p && !state.hidden.includes(p.id));
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Shortlist</span><h1 style="margin-top:8px">Saved homes</h1><p>Tap the heart on any home to keep it here.</p></div></div>
+  ${list.length ? `<div class="grid">${list.map(cardHtml).join("")}</div>` : `<p class="muted">Nothing saved yet. <a href="#browse">Browse properties</a> and tap the heart.</p>`}`;
+}
+function renderVisits(app){
+  const mine = state.bookings.filter(b => b.buyerId ? b.buyerId===state.user.id : b.name===state.user.name).sort((a,b)=>b.created-a.created);
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Buyer</span><h1 style="margin-top:8px">My visit requests</h1><p>A visit is confirmed only after the owner accepts it.</p></div></div>
+  <div class="panel" style="margin-bottom:40px"><div class="tbl-wrap">${mine.length ? `<table class="tbl"><thead><tr><th>When</th><th>Home</th><th>Type</th><th>Status</th></tr></thead><tbody>${mine.map(b=>{const p=getProp(b.propId);return `<tr><td class="num"><b>${fmtDate(b.date)}</b><div class="muted">${b.time}</div></td><td>${p?`<a href="#property-${p.id}">${esc(p.title)}</a>`:"Removed listing"}</td><td>${esc(b.mode)}</td><td><span class="status ${b.status}">${statusLabel(b.status)}</span></td></tr>`}).join("")}</tbody></table>` : `<p class="muted" style="padding:18px">No requests yet. Open a home and pick a visit slot.</p>`}</div></div>`;
+}
+function renderAdmin(app){
+  const reported = [...new Set(state.reports.map(r=>r.propId))];
+  const rows = allProps().map(p => ({p, n:state.reports.filter(r=>r.propId===p.id).length, hid:state.hidden.includes(p.id)}))
+    .sort((a,b)=>b.n-a.n);
+  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Admin</span><h1 style="margin-top:8px">Listing review</h1><p>Reported listings first. Hide a listing to remove it from search.</p></div></div>
+  <div class="stats"><div class="stat"><span>Listings</span><b class="num">${rows.length}</b></div><div class="stat"><span>Reported</span><b class="num">${reported.length}</b></div><div class="stat"><span>Hidden</span><b class="num">${state.hidden.length}</b></div></div>
+  <div class="panel" style="margin-bottom:40px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Home</th><th>Owner</th><th>Reports</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  ${rows.map(({p,n,hid})=>`<tr><td><a href="#property-${p.id}">${esc(p.title)}</a><div class="muted">${esc(p.locality)}, ${esc(p.city)}</div></td><td>${esc(p.owner)}</td><td class="num">${n}</td><td><span class="status ${hid?"Declined":"Confirmed"}">${hid?"Hidden":"Live"}</span></td><td><button class="btn small ${hid?"ghost":""}" data-hide="${p.id}" type="button">${hid?"Unhide":"Hide"}</button></td></tr>`).join("")}
+  </tbody></table></div></div>`;
+  app.onclick = e => { const b = e.target.closest("[data-hide]"); if (!b) return; const id = b.dataset.hide;
+    state.hidden = state.hidden.includes(id) ? state.hidden.filter(x=>x!==id) : state.hidden.concat(id); persist(); cloud.hide(id, state.hidden.includes(id)); renderAdmin(app); };
+}
+document.addEventListener("click", e => {
+  const h = e.target.closest(".card [data-fav]");
+  if (h){ e.preventDefault(); const id = h.dataset.fav, on = !state.favs.includes(id);
+    state.favs = on ? state.favs.concat(id) : state.favs.filter(x=>x!==id); persist(); cloud.fav(id, on); h.setAttribute("aria-pressed", on);
+    toast(on ? "Saved to your shortlist." : "Removed from shortlist."); if (location.hash==="#saved") route(); return; }
+  const r = e.target.closest("[data-report]");
+  if (r){ if (!state.reports.some(x=>x.propId===r.dataset.report && x.by===(state.user?.name||"guest")))
+      state.reports.push({propId:r.dataset.report,by:state.user?.name||"guest",t:Date.now()});
+    persist(); cloud.report(r.dataset.report, state.user?.name||"guest"); toast("Thanks. An admin will review this listing."); }
+});
+
+/* ---------- Scroll effects ---------- */
+(function(){
+  const bar = document.createElement("div"); bar.id = "progress"; document.body.appendChild(bar);
+  const up = document.createElement("button"); up.id = "toTop"; up.type = "button"; up.hidden = true; up.setAttribute("aria-label","Back to top"); up.textContent = "↑";
+  up.onclick = () => window.scrollTo({top:0,behavior:"smooth"}); document.body.appendChild(up);
+  const top = document.querySelector(".top");
+  let tick = false;
+  const onScroll = () => { if (tick) return; tick = true; requestAnimationFrame(() => { tick = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
+    top.classList.toggle("scrolled", scrollY > 12); up.hidden = scrollY < 700; }); };
+  addEventListener("scroll", onScroll, {passive:true}); onScroll();
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.documentElement.classList.add("js-rv");
+  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target);
+    e.target.classList.add("in"); setTimeout(() => e.target.classList.remove("rv","in"), 1100); }), {threshold:.08, rootMargin:"0px 0px -6% 0px"});
+  const scan = () => document.querySelectorAll("#app .card,#app .panel,#app .section,#app .section-head,#app .stat,#app .head-row").forEach((el,i) => {
+    if (el.dataset.rv) return; el.dataset.rv = "1"; el.classList.add("rv"); el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
+  new MutationObserver(scan).observe(document.body, {childList:true, subtree:true}); scan();
+})();
+
 route();
+(async () => {
+  if (cloud.on && cloud.session) { await cloud.loadUser(); }
+  else if (cloud.on && state.user) { state.user = null; persist(); }
+  await cloud.pull(); drawAuth();
+})();
 </script>
 </body>
 </html>
