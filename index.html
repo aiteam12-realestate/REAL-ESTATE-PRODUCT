@@ -2009,11 +2009,17 @@ function renderLogin(app, need){
       err.textContent = ""; go.disabled = true; go.textContent = "Please wait…";
       try {
         if (mode==="up"){ const ok = await cloud.signUp(email, pass, name, $("#a-role").value);
-          if (!ok){ go.disabled = false; go.textContent = "Create account"; err.style.color = "var(--good)"; return err.textContent = "Account created. Check your email to confirm, then sign in."; } }
+          if (!ok){ go.disabled = false; go.textContent = "Create account"; err.style.color = "var(--good)"; return err.textContent = "Account created. We emailed you a link: click it to confirm, then come back and sign in."; } }
         else await cloud.signIn(email, pass);
         if (!state.user) throw new Error("Could not load your profile. Try again.");
         finish();
-      } catch(ex){ go.disabled = false; go.textContent = mode==="up"?"Create account":"Sign in"; err.style.color = "var(--bad)"; err.textContent = ex.message; }
+      } catch(ex){ go.disabled = false; go.textContent = mode==="up"?"Create account":"Sign in"; err.style.color = "var(--bad)";
+        if (/not confirmed/i.test(ex.message)){
+          err.innerHTML = `Your email isn't confirmed yet. Open the email from Supabase and click the link in it. <button type="button" class="btn small ghost" id="a-resend" style="margin-top:8px">Send the email again</button>`;
+          $("#a-resend").onclick = async () => { const b = $("#a-resend"); b.disabled = true; b.textContent = "Sending…";
+            try { await cloud.authCall("resend", {type:"signup", email}); err.style.color = "var(--good)"; err.textContent = "Sent. Check your inbox (and spam) for the new email, click the link, then sign in here."; }
+            catch(e2){ b.disabled = false; b.textContent = "Send the email again"; err.style.color = "var(--bad)"; err.firstChild.textContent = e2.message + " "; } };
+        } else err.textContent = ex.message; }
     };
   };
   draw(); app.onclick = null;
