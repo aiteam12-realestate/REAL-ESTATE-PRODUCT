@@ -488,7 +488,13 @@ html.js-rv .rv.in{opacity:1;transform:none}
 .dcard.flipped .seg i.on{background:var(--gold-grad);transition-delay:calc(var(--i)*80ms + 450ms)}
 .dback .btn{margin-top:auto;align-self:flex-start}
 .deck-ctrl{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap}
-.deck-ctrl .muted{min-width:64px;text-align:center}
+.deck-range{-webkit-appearance:none;appearance:none;width:min(280px,70vw);height:28px;background:transparent;cursor:pointer;--p:0%}
+.deck-range::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#e3c590 0 var(--p),rgba(255,255,255,.14) var(--p) 100%)}
+.deck-range::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.14)}
+.deck-range::-moz-range-progress{height:4px;border-radius:4px;background:#e3c590}
+.deck-range::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold-grad);border:2px solid #0a1324;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.deck-range::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#e3c590;border:2px solid #0a1324}
+.deck-range:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
 @media (max-width:700px){.deck{height:430px}.dcard{width:236px;height:340px;margin:-170px 0 0 -118px}}
 
 /* ===== Kiln-style cards that open on a spring ===== */
@@ -1883,7 +1889,7 @@ function renderHome(app){
   app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360 · India</span><h1 style="margin-top:8px">Homes across India</h1><p>Zoom into a city, then tap a home to open it.</p></div></div>
   <div class="globe-wrap" id="homeGlobe">${globeHtml()}</div>
   <section class="section" aria-label="Featured homes">
-    <div class="section-head"><div><span class="eyebrow">Featured</span><h2 style="margin-top:8px">Deal through our favourites</h2><p>Tap a side card to bring it forward. Tap the front card, or press View details, to see the numbers.</p></div></div>
+    <div class="section-head"><div><span class="eyebrow">Featured</span><h2 style="margin-top:8px">Deal through our favourites</h2><p>Swipe or drag the slider to move through them. Tap the front card to see the details.</p></div></div>
     ${deckHtml(feat)}
   </section>
   <section class="section" aria-label="Browse by type">
@@ -2312,7 +2318,7 @@ function deckHtml(items){
         <a class="btn cta small" href="#property-${p.id}" tabindex="-1">View home <span class="arrow">→</span></a></div>
     </div></article>`).join("");
   return `<div class="deck" id="deck" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Featured homes. Use left and right arrow keys, Enter to flip.">${cards}</div>
-  <div class="deck-ctrl"><button class="btn ghost small" type="button" id="dPrev" aria-label="Previous home">←</button><span class="muted num" id="dN" aria-live="polite"></span><button class="btn ghost small" type="button" id="dFlip">View details</button><button class="btn ghost small" type="button" id="dNext" aria-label="Next home">→</button></div>`;
+  <div class="deck-ctrl"><input type="range" class="deck-range" id="dRange" min="0" max="${items.length-1}" step="1" value="0" aria-label="Featured homes: drag to move through them"></div>`;
 }
 function mountDeck(deck, items){
   if (!deck || !items.length) return;
@@ -2330,11 +2336,19 @@ function mountDeck(deck, items){
       const lk = c.querySelector(".dback a"); if (lk) lk.tabIndex = on ? 0 : -1;
       c.setAttribute("aria-hidden", off === 0 ? "false" : "true");
     });
-    $("#dN").textContent = (front+1) + " / " + n; $("#dFlip").textContent = flipped ? "Back to photo" : "View details";
+    const rg = $("#dRange"); if (rg){ rg.value = front; rg.style.setProperty("--p", (n > 1 ? front/(n-1) : 0)*100 + "%"); rg.setAttribute("aria-valuetext", (front+1) + " of " + n + ": " + items[front].title); }
   };
   const go = d => { front = (front + d + n) % n; flipped = false; layout(); };
   const flip = () => { flipped = !flipped; layout(); };
-  $("#dPrev").onclick = () => go(-1); $("#dNext").onclick = () => go(1); $("#dFlip").onclick = flip;
+  $("#dRange").addEventListener("input", e => { front = +e.target.value; flipped = false; layout(); });
+  // trackpad or mouse: scrolling sideways moves through the cards (up/down still scrolls the page)
+  let acc = 0, lastWheel = 0;
+  deck.addEventListener("wheel", e => {
+    const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+    if (!dx) return; e.preventDefault();
+    const now = performance.now(); if (now - lastWheel > 250) acc = 0; lastWheel = now; acc += dx;
+    if (Math.abs(acc) > 60){ go(acc > 0 ? 1 : -1); acc = 0; lastWheel = now + 250; }
+  }, {passive:false});
   deck.addEventListener("click", e => {
     if (moved) { moved = false; return; }
     if (e.target.closest("a")) return;
