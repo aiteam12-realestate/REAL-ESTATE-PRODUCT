@@ -559,6 +559,56 @@ html.js-rv .rv.in{opacity:1;transform:none}
 .spot-f{flex:0 1 74px;min-width:14px}
 .spot-f.on{flex:0 0 min(600px,62%)}
 @media (max-width:700px){.map{aspect-ratio:auto;height:300px;min-height:0}.spot-f{flex-basis:44px}.spot-f.on{flex-basis:62%}.deck{overflow:hidden}}
+/* ===== Phone: easy to tap, easy to read, less at once (desktop unchanged) ===== */
+.mmenu-btn,.mmenu,.mbar,.nb-all{display:none}
+@media (max-width:700px){
+  /* typing never zooms the page on iPhone */
+  input,select,textarea,.input{font-size:16px!important}
+  /* every button is at least finger-sized */
+  .btn,.chip,.cmp-toggle,.globe-chips button,.map-ctrl button,.deck-ctrl .btn,.req-btn{min-height:44px}
+  .nb-row a{display:inline-block;padding:10px 0}
+  .crumb,.area-top a.gm{display:inline-flex;align-items:center;min-height:44px}
+  /* no text smaller than 13px */
+  #app small,#app .lbl,#app label,#app .badge,#app .eyebrow,#app .count,#app .ppsf,#app .map-note,#app .dtag,#app .nb-row .d,#app .nb-cat h3,#app .hint,.globe-chips button{font-size:13px}
+  /* simple menu instead of the sliding bar */
+  .top .nav,.mshell{display:none!important}
+  .top .wrap{flex-wrap:nowrap;height:64px;padding-top:0;padding-bottom:0}
+  .brand .word small{display:none}
+  .brand .word b{font-size:21px}
+  .brand .mark{width:36px;height:36px}
+  #authBox{margin-left:auto}
+  #authBox .muted{display:none}
+  #authBox .btn{white-space:nowrap;padding:0 14px;min-height:40px}
+  .top .wrap{gap:10px}
+  .globe-card .gc-hint{display:none}
+  .globe-chips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;pointer-events:auto;scrollbar-width:none;padding-bottom:2px}
+  .globe-chips::-webkit-scrollbar{display:none}
+  .globe-chips button{flex:none}
+  .globe-card{padding:10px 12px}
+  .mmenu-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+  .mmenu-btn i{display:block;width:16px;height:2px;background:currentColor;box-shadow:0 5px 0 currentColor,0 -5px 0 currentColor;border-radius:2px}
+  .mmenu{display:none;position:fixed;inset:64px 0 0 0;z-index:60;background:var(--bg);padding:10px 16px 40px;overflow-y:auto}
+  .mmenu.open{display:block}
+  .mmenu a{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:0 6px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:18px}
+  .mmenu a[aria-current="page"]{color:var(--accent-hi)}
+  .mmenu h4{margin:22px 6px 4px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  /* map: your finger scrolls the page; two fingers zoom the map */
+  .globe-wrap canvas{touch-action:pan-y}
+  .globe-wrap{height:420px}
+  .globe-card{max-width:170px}
+  /* home page: one less long section */
+  #rooms{display:none}
+  /* nearby: a short list first */
+  .nb:not(.all) .nb-more{display:none}
+  .nb-all{display:block;width:100%}
+  /* home page: price and "Book a visit" always at the bottom of the screen */
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(7,13,26,.96);border-top:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .mbar b{font-family:var(--font-display);font-size:26px;font-weight:500;color:var(--accent-hi);line-height:1}
+  .mbar small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .mbar .btn{min-height:48px;padding:0 22px}
+  .mbar-space{height:84px}
+  #toTop{bottom:96px}
+}
 #p-wish[aria-pressed="true"]{color:var(--accent-hi);border-color:rgba(201,164,106,.6);background:rgba(201,164,106,.1)}
 /* ===== Spotlight carousel (shingled photo frames) ===== */
 .spot{display:flex;height:380px;padding:0 24px 0 56px;align-items:stretch;outline:0}
@@ -1380,6 +1430,8 @@ function renderProperty(app, id){
     </div>
   </section>
 
+  <div class="mbar" aria-label="Price and booking"><div><b class="num">${fmtPrice(p.price)}</b><small>${esc(p.locality)}, ${esc(p.city)}</small></div><button class="btn cta" type="button" data-jump="visit">Book a visit</button></div>
+  <div class="mbar-space" aria-hidden="true"></div>
   <section class="section" id="rooms">
     <div class="section-head"><div><span class="eyebrow">Room by room</span><h2 style="margin-top:8px">Walk through this home</h2><p>Move your mouse (or tap) along the photos. The one you choose opens up.</p></div></div>
     <div class="spot" id="spot" role="group" aria-label="Photos of this home">${galleryFor(p).map(x => `<figure class="spot-f" tabindex="0"><img src="${x.src}" alt="${esc(x.cap)}" loading="lazy"><figcaption>${esc(x.cap)}</figcaption></figure>`).join("")}</div>
@@ -2152,7 +2204,7 @@ function mountGlobe(root, focus, focusId){
       card.innerHTML = `<img src="${coverFor(p)}" alt="" style="width:100%;height:88px;object-fit:cover;border-radius:10px"><b style="font-size:20px">${fmtPrice(p.price)}</b><span>${esc(p.title)}</span><span>${esc(p.locality)}, ${esc(p.city)}</span><a href="#property-${p.id}">View home →</a>`;
     } else {
       const n = liveProps().length;
-      card.innerHTML = `<b>India</b><span>${n} ${n===1?"home":"homes"} in ${Object.keys(CITY_GEO).length} cities</span><span>Zoom in to see each home. Drag to move. Click the map, then scroll to zoom.</span>`;
+      card.innerHTML = `<b>India</b><span>${n} ${n===1?"home":"homes"} in ${Object.keys(CITY_GEO).length} cities</span><span class="gc-hint">Zoom in to see each home. Drag to move. Click the map, then scroll to zoom.</span>`;
     }
   };
   const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; if (!W) return; cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
@@ -2175,7 +2227,7 @@ function mountGlobe(root, focus, focusId){
   cv.addEventListener("pointermove", e => { if (!ptrs.has(e.pointerId)) return;
     const o = ptrs.get(e.pointerId), dx = e.clientX - o[0], dy = e.clientY - o[1]; ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
     if (ptrs.size === 2){ const [p1, p2] = [...ptrs.values()], nd = Math.hypot(p1[0]-p2[0], p1[1]-p2[1]), r = cv.getBoundingClientRect(); if (pd) zoomAt((p1[0]+p2[0])/2 - r.left, (p1[1]+p2[1])/2 - r.top, nd/pd); pd = nd; }
-    else { cLon -= dx/(KC*S); cLat += dy/S; clampC(); dirty = true; } });
+    else if (e.pointerType !== "touch"){ cLon -= dx/(KC*S); cLat += dy/S; clampC(); dirty = true; } });
   const up = e => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (!ptrs.size) cv.classList.remove("drag");
     if (moved < 6 && e.type === "pointerup"){ const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
       const h = hits.find(k => mx >= k.x0 && mx <= k.x1 && my >= k.y0 && my <= k.y1);
@@ -2382,10 +2434,11 @@ function mountNearby(p){
   const draw = g => {
     if (!box.isConnected) return;
     const place = g.items.length ? NB_CATS.map(c => { const it = g.items.filter(x => x.c === c.k); if (!it.length) return "";
-      return `<div class="nb-cat"><h3>${c.t}</h3>${it.map(x => `<div class="nb-row"><b>${esc(x.name)}</b><span class="d num">${x.d < 1 ? Math.round(x.d*1000) + " m" : x.d.toFixed(1) + " km"} · ${dur(x.d)}</span><a href="https://www.google.com/maps/dir/?api=1&origin=${g.lat},${g.lon}&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Directions ↗</a></div>`).join("")}</div>`; }).join("")
+      return `<div class="nb-cat"><h3>${c.t}</h3>${it.map((x, i) => `<div class="nb-row${i ? " nb-more" : ""}"><b>${esc(x.name)}</b><span class="d num">${x.d < 1 ? Math.round(x.d*1000) + " m" : x.d.toFixed(1) + " km"} · ${dur(x.d)}</span><a href="https://www.google.com/maps/dir/?api=1&origin=${g.lat},${g.lon}&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Directions ↗</a></div>`).join("")}</div>`; }).join("")
       : `<p class="muted">We couldn't find named places nearby in the map data.</p>`;
-    box.innerHTML = place + `<div class="nb-note"><span>Distances are straight-line from ${g.approx ? "the city centre (we couldn't find this exact locality)" : esc(p.locality)}. Places come from OpenStreetMap and may be incomplete.</span><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.locality + ", " + p.city + ", India")}" target="_blank" rel="noopener" style="color:var(--accent-hi)">Open area in Google Maps ↗</a><button class="btn small ghost" type="button" id="nbRef">Refresh</button></div>`;
+    box.innerHTML = place + (g.items.length > NB_CATS.length ? `<button class="btn ghost nb-all" type="button" id="nbAll">Show all nearby places</button>` : "") + `<div class="nb-note"><span>Distances are straight-line from ${g.approx ? "the city centre (we couldn't find this exact locality)" : esc(p.locality)}. Places come from OpenStreetMap and may be incomplete.</span><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.locality + ", " + p.city + ", India")}" target="_blank" rel="noopener" style="color:var(--accent-hi)">Open area in Google Maps ↗</a><button class="btn small ghost" type="button" id="nbRef">Refresh</button></div>`;
     const r = $("#nbRef"); if (r) r.onclick = () => run(true);
+    const all = $("#nbAll"); if (all) all.onclick = () => { box.classList.add("all"); all.remove(); };
   };
   const run = force => {
     box.innerHTML = `<p class="muted">Looking up nearby places… this can take up to 20 seconds the first time.</p>`;
@@ -2407,6 +2460,28 @@ function mountSpot(rail){
   rail.addEventListener("keydown", e => { if (e.key === "ArrowRight"){ set(act+1); fr[act].focus(); } else if (e.key === "ArrowLeft"){ set(act-1); fr[act].focus(); } });
   set(Math.min(1, fr.length-1));
 }
+
+/* ================= Phone menu (simple list) ================= */
+(function(){
+  const wrap = document.querySelector(".top .wrap"); if (!wrap) return;
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "mmenu-btn"; btn.setAttribute("aria-expanded","false"); btn.setAttribute("aria-controls","mmenu"); btn.innerHTML = "<i aria-hidden=\"true\"></i><span>Menu</span>";
+  wrap.appendChild(btn);
+  const m = document.createElement("nav"); m.className = "mmenu"; m.id = "mmenu"; m.setAttribute("aria-label","Menu"); document.body.appendChild(m);
+  const draw = () => {
+    const u = state.user, h = (location.hash || "#home").slice(1), n = state.compare.length;
+    const L = (href, t, extra) => `<a href="#${href}"${h === href ? ' aria-current="page"' : ""}><span>${t}</span>${extra || "<span aria-hidden=\"true\">›</span>"}</a>`;
+    m.innerHTML = L("home","Home") + L("browse","Find homes") + L("saved","Saved homes") + L("compare","Compare", n ? `<span class="pill">${n}</span>` : "") +
+      `<h4>Cities</h4>` + Object.keys(CITY_GEO).map(c => `<a href="#browse" data-city="${c}"><span>${c}</span><span aria-hidden="true">›</span></a>`).join("") +
+      `<h4>More</h4>` + L("rera","Bengaluru RERA") + L("list","List your property") +
+      (u && u.role === "buyer" ? L("visits","My visits") : "") + (u && u.role === "owner" ? L("owner","Owner dashboard") : "") + (u && u.role === "admin" ? L("admin","Admin") : "") +
+      (u ? "" : L("login","Sign in"));
+  };
+  const close = () => { m.classList.remove("open"); btn.setAttribute("aria-expanded","false"); btn.querySelector("span").textContent = "Menu"; document.body.style.overflow = ""; };
+  btn.onclick = () => { if (m.classList.contains("open")) return close(); draw(); m.classList.add("open"); btn.setAttribute("aria-expanded","true"); btn.querySelector("span").textContent = "Close"; document.body.style.overflow = "hidden"; };
+  m.addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return; if (a.dataset.city){ e.preventDefault(); close(); goBrowse({city:a.dataset.city}); } else close(); });
+  addEventListener("hashchange", close); addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  matchMedia("(max-width:700px)").addEventListener("change", close);
+})();
 
 /* ================= Morph navbar ================= */
 (function(){
