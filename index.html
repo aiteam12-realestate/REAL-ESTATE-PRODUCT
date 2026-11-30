@@ -690,6 +690,7 @@ const state = {
   hidden: saved?.hidden || [],
   reports: saved?.reports || [],
   geo: saved?.geo || {},
+  cloudProps: [],
   filters: {q:"",city:"",budget:"",bhk:"",type:"",sort:"new"},
   ownerView: "Priya Sharma",
   draftPhotos: [],
@@ -699,7 +700,7 @@ function persist(){
   try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs,user:state.user,hidden:state.hidden,reports:state.reports,geo:state.geo})); return true; }
   catch(e){ return false; }
 }
-const allProps = () => SAMPLE.concat(state.userProps);
+const allProps = () => SAMPLE.concat(state.cloudProps || [], state.userProps);
 const getProp = id => allProps().find(p => p.id === id);
 
 /* ---------- Floor plans ---------- */
@@ -1268,6 +1269,7 @@ document.addEventListener("change", e => {
 /* ---------- Property page ---------- */
 function renderProperty(app, id){
   const p = getProp(id);
+  if (!p && cloud.on && !cloud.loaded){ app.innerHTML = `<div class="empty" style="margin:40px 0"><h3>Loading this home…</h3></div>`; return; }
   if (!p){ app.innerHTML = `<div class="empty" style="margin:40px 0"><h3>This listing isn't available</h3><p class="muted" style="margin:8px 0 14px">It may have been removed, or it was added in another browser.</p><a class="btn primary" href="#browse">Back to all homes</a></div>`; return; }
   const plan = planFor(p), gal = galleryFor(p);
   const first = plan.rooms[0].name;
@@ -1688,7 +1690,7 @@ function renderList(app){
   ["dragleave","drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
   $("#l-sample").onclick = () => { Object.assign(d,{title:"Bright 2 BHK near Baner Road",city:"Pune",locality:"Baner",price:"8650000",sqft:"1050",bhk:2,type:"Apartment",floor:"6 of 12",facing:"East",age:"3 years",owner:"You",desc:"Corner flat with cross-ventilation, two balconies and a covered parking spot. Five minutes from Balewadi High Street.",amenities:["Lift","Covered parking","Power backup","Gym","24×7 security"]}); renderList(app); };
-  form.addEventListener("submit", e => {
+  form.addEventListener("submit", async e => {
     e.preventDefault(); read();
     const err = $("#l-err");
     if (d.title.trim().length < 5) return err.textContent = "Add a listing title of at least 5 characters.";
@@ -1699,6 +1701,21 @@ function renderList(app){
     err.textContent = "";
     const id = "u"+Date.now();
     const p = {id,title:d.title.trim(),city:d.city,locality:d.locality.trim(),price:+d.price,sqft:+d.sqft,bhk:+d.bhk,type:d.type,floor:d.floor.trim(),facing:d.facing,age:d.age.trim(),owner:d.owner.trim()||"You",pal:d.pal,amenities:d.amenities,desc:d.desc.trim(),tourUrl:d.tourUrl,photos:state.draftPhotos.slice(),created:Date.now()};
+    if (cloud.on && cloud.session && state.user && state.user.role === "owner"){
+      // Signed-in owner: save to the database so every visitor sees it.
+      const btn = form.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = "Publishing…";
+      p.owner = state.user.name;
+      const res = await cloud.publish(p);
+      if (res){
+        state.draft = null; state.draftPhotos = []; state.ownerView = p.owner; persist();
+        lookupNearby(res.np).catch(() => {});
+        location.hash = "#property-" + res.np.id;
+        setTimeout(() => toast(res.photosSaved < res.photosTried ? `Your listing is live for everyone, but ${res.photosTried - res.photosSaved} photo(s) didn't upload. Try adding them again later.` : "Your listing is live. Everyone can now see it and book visits."), 50);
+        return;
+      }
+      btn.disabled = false; btn.textContent = "Publish listing";
+      toast("We couldn't save to the database, so this listing is saved in this browser only.");
+    }
     state.userProps.push(p);
     lookupNearby(p).catch(() => {});
     const ok = persist();
@@ -1815,6 +1832,8 @@ const cloud = {
   on: !!(SUPABASE_URL && SUPABASE_ANON_KEY),
   warned: false,
   isSample: id => /^\d+$/.test(String(id)),
+  isDb: id => /^\d+$/.test(String(id)) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id)),
+  loaded: false,
   uid: id => /^\d+$/.test(String(id)) ? "00000000-0000-0000-0000-" + String(id).padStart(12,"0") : id,
   rid: u => u.startsWith("00000000-0000-0000-0000-") ? String(+u.slice(-12)) : u,
   st: {Pending:"requested",Confirmed:"accepted",Declined:"declined"},
@@ -1875,21 +1894,52 @@ const cloud = {
     }
   },
   async sendBooking(b){
-    if (!this.on || !this.session || !this.isSample(b.propId)) return;   // the database only accepts requests from signed-in buyers
+    if (!this.on || !this.session || !this.isDb(b.propId)) return;   // the database only accepts requests from signed-in buyers
     const rows = await this.req("POST","visit_requests",{property_id:this.uid(b.propId),buyer_id:this.session?this.session.user.id:null,buyer_name:b.name,buyer_phone:b.phone,visit_date:b.date,visit_time:b.time,mode:b.mode==="Video call"?"video_call":"in_person",note:b.note||null,status:"requested"},"return=representation");
     if (rows && rows[0]){ b.cloudId = rows[0].id; persist(); }
   },
   fav(propId, on){
-    if (!this.on || !this.session || !this.isSample(propId)) return;
+    if (!this.on || !this.session || !this.isDb(propId)) return;
     const uid = this.session.user.id, pid = this.uid(propId);
     if (on) this.req("POST","favourites",{user_id:uid,property_id:pid},"resolution=ignore-duplicates");
     else this.req("DELETE","favourites?user_id=eq."+uid+"&property_id=eq."+pid);
   },
   setStatus(b, s){ if (this.on && b.cloudId) this.req("PATCH","visit_requests?id=eq."+b.cloudId,{status:this.st[s],decided_at:new Date().toISOString()}); },
-  report(propId, by){ if (this.on && this.session && this.isSample(propId)) this.req("POST","listing_reports",{property_id:this.uid(propId),reporter_id:this.session?this.session.user.id:null,reporter_label:by}); },
-  hide(propId, on){ if (this.on && this.isSample(propId)) this.req("PATCH","properties?id=eq."+this.uid(propId),{is_hidden:on}); },
+  report(propId, by){ if (this.on && this.session && this.isDb(propId)) this.req("POST","listing_reports",{property_id:this.uid(propId),reporter_id:this.session?this.session.user.id:null,reporter_label:by}); },
+  hide(propId, on){ if (this.on && this.isDb(propId)) this.req("PATCH","properties?id=eq."+this.uid(propId),{is_hidden:on}); },
+  fromRow(r){
+    const ex = r.extra || {}, media = (r.property_media || []).filter(m => m.kind === "photo").sort((a,b) => a.sort_order - b.sort_order);
+    let h = 0; for (const ch of String(r.id)) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+    return {id:r.id, title:r.title, city:r.city, locality:r.locality, price:+r.price_inr, sqft:r.sqft, bhk:r.bhk, type:r.property_type, floor:r.floor_info||"", facing:r.facing||"", age:r.age_label||"",
+      owner:r.owner_name||"Owner", ownerId:r.owner_id, pal: ex.pal ?? (h % 6), amenities:r.amenities||[], desc:r.description||"", tourUrl:ex.tourUrl||"",
+      photos: media.map(m => ({src:m.url, room:m.room||"Photo"})), created: Date.parse(r.created_at), cloud:true};
+  },
+  // Save a new listing for everyone: the details go in the properties table, photos go to Supabase Storage.
+  async publish(p){
+    if (!this.on || !this.session || !state.user || state.user.role !== "owner") return null;
+    const uid = this.session.user.id;
+    const rows = await this.req("POST","properties",{owner_id:uid, owner_name:p.owner, title:p.title, city:p.city, locality:p.locality, property_type:p.type, bhk:p.bhk, sqft:p.sqft, price_inr:p.price,
+      floor_info:p.floor||null, facing:p.facing||null, age_label:p.age||null, description:p.desc||null, amenities:p.amenities, extra:{pal:p.pal, tourUrl:p.tourUrl||""}}, "return=representation");
+    if (!rows || !rows[0]) return null;
+    const id = rows[0].id, media = [];
+    for (let i = 0; i < (p.photos||[]).length; i++){
+      try {
+        const blob = await (await fetch(p.photos[i].src)).blob(), path = uid + "/" + id + "/" + i + ".jpg";
+        const r = await fetch(SUPABASE_URL + "/storage/v1/object/property-photos/" + path, {method:"POST", headers:{apikey:SUPABASE_ANON_KEY, Authorization:"Bearer " + (await this.token()), "Content-Type":blob.type || "image/jpeg", "x-upsert":"true"}, body:blob});
+        if (r.ok) media.push({property_id:id, kind:"photo", room:p.photos[i].room, url:SUPABASE_URL + "/storage/v1/object/public/property-photos/" + path, sort_order:i});
+        else console.warn("Photo upload:", r.status, (await r.text()).slice(0,120));
+      } catch(e){ console.warn("Photo upload:", e.message); }
+    }
+    if (media.length) await this.req("POST","property_media",media);
+    const np = {...p, id, photos: media.map(m => ({src:m.url, room:m.room})), ownerId: uid, cloud: true, created: Date.now()};
+    state.cloudProps = [np].concat(state.cloudProps || []);
+    return {np, photosSaved: media.length, photosTried: (p.photos||[]).length};
+  },
   async pull(){
     if (!this.on) return;
+    const listings = await this.req("GET","properties?select=*,property_media(kind,room,url,sort_order)&is_sample=eq.false&order=created_at.desc&limit=300");
+    if (listings) state.cloudProps = listings.map(r => this.fromRow(r));
+    this.loaded = true;
     const signedIn = !!this.session;   // private tables are only readable after sign-in
     const [v, r, h] = await Promise.all([
       signedIn ? this.req("GET","visit_requests?select=*&order=created_at.desc&limit=200") : null,
