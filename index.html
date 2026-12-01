@@ -676,6 +676,38 @@ html.js-rv .rv.in{opacity:1;transform:none}
 .globe-wrap .globe-card{background:rgba(7,13,26,.94);border-color:rgba(201,164,106,.35)}
 .globe-wrap .globe-chips button{background:#0e1830;color:#f2ede3;border-color:rgba(201,164,106,.4)}
 .globe-wrap .globe-chips button[aria-pressed="true"]{background:var(--gold-grad);color:var(--accent-ink)}
+
+/* ---- Landing slideshow ---- */
+.lh{position:relative;border-radius:var(--r);overflow:hidden;min-height:640px;margin:22px 0 34px;isolation:isolate;border:1px solid var(--line);background:#070d1a;perspective:1300px}
+.lh .sl{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;opacity:0;transition:opacity 1.8s ease;z-index:0;will-change:opacity,transform}
+.lh .sl.on{opacity:.62;animation:lhzoom 12s ease-out forwards}
+@keyframes lhzoom{from{transform:scale(1)}to{transform:scale(1.08)}}
+.lh::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(7,13,26,.92) 0%,rgba(7,13,26,.55) 52%,rgba(7,13,26,.2) 100%),linear-gradient(0deg,rgba(7,13,26,.85) 0%,rgba(7,13,26,0) 40%);pointer-events:none}
+.lh-copy{position:relative;z-index:2;padding:56px 56px 0;max-width:900px}
+.lh-copy .eyebrow{margin-bottom:18px}
+.lh-h1{font-family:var(--font-display);font-weight:600;font-size:clamp(44px,7.4vw,108px);line-height:.96;letter-spacing:.01em;text-transform:uppercase;color:#f2ede3;margin:0}
+.lh-h1 em{font-style:normal;color:var(--accent-hi)}
+.lh-sub{margin-top:20px;max-width:520px;color:#c4cad6;font-size:17px}
+.lh-panel{position:absolute;left:0;bottom:0;z-index:3;display:flex;gap:26px;align-items:center;background:#000;padding:26px 32px;min-width:min(640px,100%);box-sizing:border-box}
+.lh-panel small{display:block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#98a2b6}
+.lh-big{font-family:var(--font-display);font-weight:600;font-size:clamp(46px,6vw,84px);line-height:1;color:#fff;white-space:nowrap}
+.lh-big span{font-size:.38em;font-family:var(--font-body);font-weight:500;color:#c4cad6;margin-left:8px}
+.lh-name{margin-top:6px;font-size:17px;color:#e3e7ef;max-width:300px}
+.lh-name small{margin-top:2px;letter-spacing:0;text-transform:none;font-size:14px}
+.lh-nav{display:flex;gap:10px;margin-left:auto}
+.lh-nav button{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-size:20px;cursor:pointer;transition:background .2s,transform .2s}
+.lh-nav button:hover{background:rgba(255,255,255,.14);transform:scale(1.06)}
+.lh-thumbs{position:absolute;right:30px;bottom:30px;z-index:3;display:flex;transform-style:preserve-3d;transition:transform .25s ease-out}
+.lh-thumbs button{width:92px;height:92px;border-radius:50%;border:2px solid rgba(255,255,255,.85);padding:0;margin-left:-18px;overflow:hidden;background:#0e1830;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.5);transition:transform .25s}
+.lh-thumbs button:first-child{margin-left:0}
+.lh-thumbs button:hover{transform:translateZ(30px) scale(1.08)}
+.lh-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.lh-dots{position:absolute;left:32px;top:auto;bottom:156px;z-index:3;display:flex;gap:6px}
+.lh-dots i{display:block;width:26px;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+.lh-dots i.on::after{content:"";display:block;height:100%;background:var(--accent-hi);animation:lhbar 6s linear forwards}
+@keyframes lhbar{from{width:0}to{width:100%}}
+@media (max-width:700px){.lh{min-height:560px}.lh-copy{padding:34px 22px 0}.lh-panel{padding:18px 18px;gap:14px;min-width:0;right:0}.lh-thumbs{display:none}.lh-nav button{width:42px;height:42px}.lh-dots{left:18px;bottom:128px}}
+@media (prefers-reduced-motion:reduce){.lh .sl.on{animation:none}.lh-dots i.on::after{animation:none;width:100%}}
 </style>
 </head>
 <body>
@@ -2082,13 +2114,56 @@ function renderRera(app){
   draw("");
 }
 
+/* ---------- Landing slideshow: plays by itself, price per sq ft for the home on show ---------- */
+function mountLanding(root){
+  if (!root) return;
+  const seen = new Set(), items = [];
+  liveProps().forEach(p => { const src = coverFor(p); if (!seen.has(src) && items.length < 6){ seen.add(src); items.push({p, src}); } });
+  if (!items.length) { root.hidden = true; return; }
+  const imgs = items.map(it => { const im = document.createElement("img"); im.className = "sl"; im.alt = ""; im.src = it.src; root.insertBefore(im, root.firstChild); return im; });
+  const dots = root.querySelector("#lhDots"), thumbs = root.querySelector("#lhThumbs");
+  dots.innerHTML = items.map(() => "<i></i>").join("");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i = 0, timer = null;
+  const show = n => {
+    i = (n + items.length) % items.length; const it = items[i], p = it.p;
+    imgs.forEach((im, k) => { im.classList.remove("on"); if (k === i){ void im.offsetWidth; im.classList.add("on"); } });
+    root.querySelector("#lhPpsf").innerHTML = inr(ppsf(p)) + "<span>/ sq ft</span>";
+    root.querySelector("#lhTitle").textContent = p.title;
+    root.querySelector("#lhWhere").textContent = p.locality + ", " + p.city + " · " + p.sqft.toLocaleString("en-IN") + " sq ft · " + fmtPrice(p.price);
+    [...dots.children].forEach((d, k) => { d.classList.remove("on"); if (k === i){ void d.offsetWidth; d.classList.add("on"); } });
+    thumbs.innerHTML = [1, 2].filter(k => k < items.length).map(k => { const j = (i + k) % items.length; return `<button type="button" data-go="${j}" aria-label="Show ${esc(items[j].p.title)}"><img src="${items[j].src}" alt=""></button>`; }).join("");
+  };
+  const restart = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => { if (!root.isConnected){ clearInterval(timer); return; } if (!document.hidden) show(i + 1); }, 6000); };
+  root.querySelector("#lhPrev").onclick = () => { show(i - 1); restart(); };
+  root.querySelector("#lhNext").onclick = () => { show(i + 1); restart(); };
+  thumbs.onclick = e => { const b = e.target.closest("[data-go]"); if (b){ show(+b.dataset.go); restart(); } };
+  root.addEventListener("click", e => { if (e.target.closest("button")) return; location.hash = "#property-" + items[i].p.id; });
+  root.style.cursor = "pointer";
+  // gentle 3D tilt of the circles and a slow drift of the picture that follows the pointer
+  if (!reduce && matchMedia("(hover:hover)").matches){
+    root.addEventListener("pointermove", e => { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      thumbs.style.transform = `rotateY(${-x * 26}deg) rotateX(${y * 18}deg)`; imgs[i].style.translate = `${-x * 18}px ${-y * 12}px`; });
+    root.addEventListener("pointerleave", () => { thumbs.style.transform = ""; imgs[i].style.translate = ""; });
+  }
+  show(0); restart();
+}
+
 /* ---------- Home: three equal sections ---------- */
 function renderHome(app){
   const tile = (role, who, title, steps, btn, href) => `<div class="panel" style="padding:26px;display:flex;flex-direction:column;gap:14px">
     <span class="eyebrow">${who}</span><h2 style="font-size:30px">${title}</h2>
     <ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:6px">${steps.map(x=>`<li>${x}</li>`).join("")}</ol>
     <a class="btn cta" href="${href}" style="margin-top:auto;align-self:flex-start">${btn} <span class="arrow">→</span></a></div>`;
-  app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360 · India</span><h1 style="margin-top:8px">Homes across India</h1><p>Zoom into a city, then tap a home to open it.</p></div></div>
+  app.innerHTML = `<section class="lh" id="lh" aria-label="Featured homes slideshow">
+    <div class="lh-copy"><span class="eyebrow">GHAR360 · INDIA</span><h1 class="lh-h1">See the home <em>before</em> you travel to it</h1><p class="lh-sub">Floor plans, 360° tours and real visit requests, in one simple journey.</p></div>
+    <div class="lh-dots" id="lhDots"></div>
+    <div class="lh-panel"><div><small>Price per sq ft</small><div class="lh-big" id="lhPpsf">₹0<span>/ sq ft</span></div></div>
+      <div class="lh-name"><span id="lhTitle"></span><small id="lhWhere"></small></div>
+      <div class="lh-nav"><button type="button" id="lhPrev" aria-label="Previous home">‹</button><button type="button" id="lhNext" aria-label="Next home">›</button></div></div>
+    <div class="lh-thumbs" id="lhThumbs"></div>
+  </section>
+  <div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360 · India</span><h1 style="margin-top:8px">Homes across India</h1><p>Zoom into a city, then tap a home to open it.</p></div></div>
   <div class="globe-wrap" id="homeGlobe">${globeHtml()}</div>
   <div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360</span><h2 style="margin-top:8px">What would you like to do?</h2><p>Choose one. Each section is its own set of simple pages.</p></div></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));padding-top:6px;margin-bottom:40px">
@@ -2096,7 +2171,7 @@ function renderHome(app){
     ${tile("owner","I have a property","Owner / agent",["Sign in and add your property","Upload photos","Accept or decline visit requests"],"Owner area","#owner")}
     ${tile("admin","I manage the site","Admin",["See reported listings","Check the details","Hide or restore a listing"],"Admin area","#admin")}
   </div>`;
-  mountGlobe($("#homeGlobe"), null);
+  mountGlobe($("#homeGlobe"), null); mountLanding($("#lh"));
 }
 
 /* ---------- Supabase (optional) ----------
