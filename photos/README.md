@@ -40,3 +40,7 @@ Start with 1 or 2 of each. Homes are spread across the ones you add. A file in a
 Also supported in `photos/shared/`: `dining-1.jpg` to `dining-4.jpg` and `pooja-1.jpg` to `pooja-4.jpg` (with `360-dining-1.jpg` and `360-pooja-1.jpg` for tours). The pooja room shows only in homes whose floor plan has one.
 
 Also supported: `balcony-1.jpg` and `utility-1.jpg` (and `360-balcony-1.jpg`, `360-utility-1.jpg`) for the Balcony and Utility rooms.
+
+## More exterior pictures
+
+Add as many as you like in `photos/shared/`, named by type and a number 1 to 10: `apartment-2.jpg`, `villa-3.jpg`, `house-2.jpg`, `penthouse-2.jpg`. Each home picks one from its type, so more files means less repeating. Already used: apartment-1, villa-2, house-1, penthouse-1.

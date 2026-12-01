@@ -1328,7 +1328,17 @@ function probeHome(p){
   PHOTO_NAMES.slice(1).forEach(([n]) => tryImg(base + n + ".jpg", () => { slot()[n] = base + n + ".jpg"; reRoute(); }));
   tryImg(base + "360.jpg", im => { slot().pano = im; reRoute(); });
 }
+/* More exterior pictures: photos/shared/apartment-1..10.jpg, villa-1..10.jpg, house-1..10.jpg, penthouse-1..10.jpg join each type's pool. */
+const EXT_NAMES = {"Apartment":"apartment","Villa":"villa","Independent House":"house","Penthouse":"penthouse"};
+function probeExteriors(){
+  Object.entries(EXT_NAMES).forEach(([type, name]) => { for (let i = 1; i <= 10; i++){
+    const f = "photos/shared/" + name + "-" + i + ".jpg", pool = TYPE_POOL[type];
+    if (pool.includes(f)) continue;
+    tryImg(f, () => { if (!pool.includes(f)){ pool.push(f); pool.sort(); reRoute(); } });
+  } });
+}
 function probePhotos(){
+  probeExteriors();
   SAMPLE.forEach(p => { const f = "photos/" + p.id + "/exterior.jpg"; tryImg(f, () => { (FILE_PHOTOS[p.id] = FILE_PHOTOS[p.id] || {}).exterior = f; reRoute(); }); });
   // Shared interiors: photos/shared/living-1.jpg ... living-4.jpg (and bedroom, kitchen, bathroom), and 360-living-1.jpg ... for tours.
   Object.keys(ROOM_FILE).forEach(k => { for (let i = 1; i <= 4; i++){
