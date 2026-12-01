@@ -18,3 +18,6 @@ Leave both empty and the site works fully in the browser.
 Signing in: email + password through Supabase Auth. People choose Buyer or Owner when they create an account; admins are set in SQL.
 Synced to the database: visit requests (and their Accepted/Declined status), saved homes, listing reports, hidden listings.
 Owner listings: a signed-in Owner account publishes to the database and photos go to Supabase Storage (run `listings.sql` once). Everyone sees them.
+
+More sample homes: run `seed-more.sql` once after `seed.sql` (30 homes, ids 9 to 38, across 12 cities).
+Without it the site still shows them, but visit requests on those homes stay in the browser only.

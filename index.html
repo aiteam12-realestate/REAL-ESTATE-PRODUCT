@@ -746,7 +746,7 @@ const ICON = {
 };
 
 /* ---------- Data ---------- */
-const CITIES = ["Mumbai","Bengaluru","Pune","Hyderabad","Delhi NCR","Chennai"];
+const CITIES = ["Mumbai","Bengaluru","Pune","Hyderabad","Delhi NCR","Chennai","Kolkata","Ahmedabad","Jaipur","Goa","Chandigarh"];
 const TYPES = ["Apartment","Villa","Independent House","Penthouse"];
 const AMENITIES = ["Lift","Covered parking","Power backup","Gym","Swimming pool","Clubhouse","24×7 security","Garden","Gated society","Piped gas"];
 const PALETTES = [
@@ -765,7 +765,37 @@ const SAMPLE = [
   {id:"5",title:"Independent house in Anna Nagar",city:"Chennai",locality:"Anna Nagar",price:19000000,sqft:2100,bhk:3,type:"Independent House",floor:"G + 1",facing:"North",age:"12 years",owner:"Karthik Iyer",pal:2,amenities:["Covered parking","Power backup","Garden"],desc:"Two-storey house on a quiet tree-lined street, with a front garden and parking for two cars. Walking distance to Anna Nagar Tower Park."},
   {id:"6",title:"Penthouse with terrace, Sector 54",city:"Delhi NCR",locality:"Gurugram, Sector 54",price:56000000,sqft:3400,bhk:4,type:"Penthouse",floor:"24 of 24",facing:"North-East",age:"1 year",owner:"Neha Kapoor",pal:5,amenities:["Lift","Covered parking","Power backup","Gym","Swimming pool","Clubhouse","24×7 security","Gated society","Piped gas"],desc:"Top-floor penthouse on Golf Course Road with a private wraparound terrace and a private lift lobby."},
   {id:"7",title:"Starter 2 BHK in Kharadi",city:"Pune",locality:"Kharadi",price:7800000,sqft:980,bhk:2,type:"Apartment",floor:"5 of 14",facing:"South",age:"6 years",owner:"Sneha Kulkarni",pal:4,amenities:["Lift","Covered parking","Power backup","24×7 security","Piped gas"],desc:"Well-kept flat near EON IT Park, with a balcony off the living room. The society has its own water supply and solar water heating."},
-  {id:"8",title:"1 BHK in Koramangala, 5th Block",city:"Bengaluru",locality:"Koramangala",price:7200000,sqft:650,bhk:1,type:"Apartment",floor:"3 of 4",facing:"East",age:"8 years",owner:"Priya Sharma",pal:2,amenities:["Covered parking","Power backup","24×7 security"],desc:"Bright, low-rise flat on a quiet lane off 80 Feet Road, close to cafés and Forum Mall. Good rental demand."}
+  {id:"8",title:"1 BHK in Koramangala, 5th Block",city:"Bengaluru",locality:"Koramangala",price:7200000,sqft:650,bhk:1,type:"Apartment",floor:"3 of 4",facing:"East",age:"8 years",owner:"Priya Sharma",pal:2,amenities:["Covered parking","Power backup","24×7 security"],desc:"Bright, low-rise flat on a quiet lane off 80 Feet Road, close to cafés and Forum Mall. Good rental demand."},
+  {id:"9",title:"3 BHK with lake view in Powai",city:"Mumbai",locality:"Powai",price:26500000,sqft:1320,bhk:3,type:"Apartment",floor:"18 of 30",facing:"East",age:"4 years",owner:"Neha Kapoor",pal:0,geo:[72.905,19.118],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "24×7 security", "Gated society"],desc:"High-floor flat facing Powai Lake with a long balcony. Walk to Hiranandani market and the IIT gate."},
+  {id:"10",title:"Quiet 2 BHK near Juhu Beach",city:"Mumbai",locality:"Juhu",price:31000000,sqft:980,bhk:2,type:"Apartment",floor:"6 of 12",facing:"West",age:"11 years",owner:"Rohan Mehta",pal:1,geo:[72.826,19.107],amenities:["Lift", "Covered parking", "Power backup", "24×7 security"],desc:"Renovated flat in a low-rise society, ten minutes from the beach. Teak flooring and a modular kitchen."},
+  {id:"11",title:"Sea-link view 4 BHK in Worli",city:"Mumbai",locality:"Worli",price:98000000,sqft:2400,bhk:4,type:"Apartment",floor:"32 of 45",facing:"West",age:"2 years",owner:"Anita Desai",pal:2,geo:[72.818,19.017],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Gated society"],desc:"Full-floor home with views of the Bandra-Worli Sea Link. Private lift lobby and three parking bays."},
+  {id:"12",title:"Bright 3 BHK in Indiranagar",city:"Bengaluru",locality:"Indiranagar",price:31500000,sqft:1650,bhk:3,type:"Apartment",floor:"3 of 5",facing:"North",age:"6 years",owner:"Kavya Reddy",pal:3,geo:[77.64,12.978],amenities:["Lift", "Covered parking", "Power backup", "24×7 security", "Garden"],desc:"Walk to 100 Feet Road cafés and the metro. Large living room that opens to a green courtyard."},
+  {id:"13",title:"Family 3 BHK in HSR Layout",city:"Bengaluru",locality:"HSR Layout",price:17800000,sqft:1480,bhk:3,type:"Apartment",floor:"7 of 14",facing:"East",age:"3 years",owner:"Suresh Iyer",pal:4,geo:[77.645,12.911],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Clubhouse", "24×7 security", "Gated society"],desc:"Society with clubhouse and play area. Ten minutes to Silk Board and the outer ring road offices."},
+  {id:"14",title:"Garden villa on Sarjapur Road",city:"Bengaluru",locality:"Sarjapur Road",price:36500000,sqft:3100,bhk:4,type:"Villa",floor:"G + 2",facing:"North-East",age:"2 years",owner:"Meera Krishnan",pal:5,geo:[77.7,12.9],amenities:["Covered parking", "Power backup", "Swimming pool", "Clubhouse", "24×7 security", "Garden", "Gated society"],desc:"Villa in a gated community with a private garden and a terrace room. Close to Wipro and Bellandur."},
+  {id:"15",title:"2 BHK near Hebbal Lake",city:"Bengaluru",locality:"Hebbal",price:10900000,sqft:1150,bhk:2,type:"Apartment",floor:"9 of 18",facing:"South",age:"5 years",owner:"Arun Prakash",pal:0,geo:[77.597,13.035],amenities:["Lift", "Covered parking", "Power backup", "Gym", "24×7 security"],desc:"Airy flat with a lake view from the master bedroom. Near the airport road and the new metro line."},
+  {id:"16",title:"Modern 3 BHK in Baner",city:"Pune",locality:"Baner",price:15800000,sqft:1420,bhk:3,type:"Apartment",floor:"11 of 20",facing:"East",age:"2 years",owner:"Sneha Joshi",pal:1,geo:[73.787,18.559],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Gated society"],desc:"Society with a rooftop pool and jogging track. Short drive to Hinjewadi and the Baner-Pashan link."},
+  {id:"17",title:"Leafy 2 BHK in Koregaon Park",city:"Pune",locality:"Koregaon Park",price:16500000,sqft:1060,bhk:2,type:"Apartment",floor:"2 of 4",facing:"West",age:"9 years",owner:"Vikas Bhosale",pal:2,geo:[73.893,18.536],amenities:["Lift", "Covered parking", "Power backup", "24×7 security", "Garden"],desc:"Boutique building on a tree-lined lane near the cafés and the river walk. Quiet and well kept."},
+  {id:"18",title:"Value 2 BHK in Wakad",city:"Pune",locality:"Wakad",price:7400000,sqft:920,bhk:2,type:"Apartment",floor:"6 of 16",facing:"North",age:"3 years",owner:"Pooja Kulkarni",pal:3,geo:[73.76,18.598],amenities:["Lift", "Covered parking", "Power backup", "Gym", "24×7 security"],desc:"Well connected to Hinjewadi Phase 1 and the Mumbai-Pune highway. Covered parking and a clubhouse."},
+  {id:"19",title:"Grand villa in Jubilee Hills",city:"Hyderabad",locality:"Jubilee Hills",price:89000000,sqft:4200,bhk:5,type:"Villa",floor:"G + 2",facing:"South",age:"6 years",owner:"Ravi Teja Naidu",pal:4,geo:[78.407,17.432],amenities:["Covered parking", "Power backup", "Swimming pool", "Clubhouse", "24×7 security", "Garden", "Gated society"],desc:"Large plot villa with a lawn, home theatre and a pool. A short drive from Road No. 36."},
+  {id:"20",title:"3 BHK in Kokapet near the Financial District",city:"Hyderabad",locality:"Kokapet",price:15200000,sqft:1750,bhk:3,type:"Apartment",floor:"22 of 38",facing:"East",age:"1 year",owner:"Lakshmi Prasad",pal:5,geo:[78.335,17.397],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Gated society"],desc:"High-rise tower with skyline views. Five minutes to the Financial District and Wipro Circle."},
+  {id:"21",title:"Compact 2 BHK in Madhapur",city:"Hyderabad",locality:"Madhapur",price:9600000,sqft:1040,bhk:2,type:"Apartment",floor:"8 of 15",facing:"North",age:"4 years",owner:"Imran Sheikh",pal:0,geo:[78.391,17.448],amenities:["Lift", "Covered parking", "Power backup", "Gym", "24×7 security"],desc:"Walk to HITEC City and the Inorbit mall. Ready to move in with wardrobes and a modular kitchen."},
+  {id:"22",title:"3 BHK on Golf Course Road",city:"Delhi NCR",locality:"Golf Course Road, Gurugram",price:38500000,sqft:2100,bhk:3,type:"Apartment",floor:"20 of 34",facing:"West",age:"3 years",owner:"Karan Malhotra",pal:1,geo:[77.101,28.436],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Gated society"],desc:"Tower with a sky lounge and a pool. Metro, malls and offices within ten minutes."},
+  {id:"23",title:"Green 3 BHK in Noida Sector 150",city:"Delhi NCR",locality:"Sector 150, Noida",price:13500000,sqft:1850,bhk:3,type:"Apartment",floor:"10 of 24",facing:"East",age:"2 years",owner:"Priyanka Sinha",pal:2,geo:[77.47,28.455],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Garden", "Gated society"],desc:"Township with a golf-view park and a sports club. Wide roads and low pollution levels."},
+  {id:"24",title:"Ready 2 BHK in Dwarka Sector 12",city:"Delhi NCR",locality:"Dwarka",price:9200000,sqft:1050,bhk:2,type:"Apartment",floor:"4 of 8",facing:"North",age:"7 years",owner:"Amit Bansal",pal:3,geo:[77.046,28.592],amenities:["Lift", "Covered parking", "Power backup", "24×7 security"],desc:"Next to the Dwarka Sector 12 metro and the market. Peaceful block with parking."},
+  {id:"25",title:"Builder floor in Vasant Kunj",city:"Delhi NCR",locality:"Vasant Kunj",price:42000000,sqft:2300,bhk:4,type:"Independent House",floor:"Ground + 1",facing:"South",age:"8 years",owner:"Shalini Verma",pal:4,geo:[77.158,28.52],amenities:["Covered parking", "Power backup", "24×7 security", "Garden"],desc:"Two-floor home with a private terrace. Near the malls, JNU and the Ridge."},
+  {id:"26",title:"3 BHK on OMR, Sholinganallur",city:"Chennai",locality:"Sholinganallur",price:10800000,sqft:1560,bhk:3,type:"Apartment",floor:"12 of 22",facing:"East",age:"3 years",owner:"Deepak Raman",pal:5,geo:[80.228,12.901],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Gated society"],desc:"Gated society ten minutes from the IT corridor. Pool, gym and a large clubhouse."},
+  {id:"27",title:"Classic 3 BHK in Adyar",city:"Chennai",locality:"Adyar",price:21500000,sqft:1480,bhk:3,type:"Apartment",floor:"2 of 4",facing:"North",age:"14 years",owner:"Vidya Subramanian",pal:0,geo:[80.257,13.006],amenities:["Lift", "Covered parking", "Power backup", "24×7 security", "Garden"],desc:"Spacious flat near Besant Nagar beach and the Adyar river. Quiet street with old trees."},
+  {id:"28",title:"3 BHK in New Town, Action Area 2",city:"Kolkata",locality:"New Town",price:9800000,sqft:1480,bhk:3,type:"Apartment",floor:"9 of 16",facing:"South",age:"3 years",owner:"Subhajit Banerjee",pal:1,geo:[88.48,22.58],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Gated society"],desc:"Modern complex near Eco Park and the airport. Wide balcony with a park view."},
+  {id:"29",title:"2 BHK in Salt Lake, Sector 5",city:"Kolkata",locality:"Salt Lake",price:7600000,sqft:1080,bhk:2,type:"Apartment",floor:"5 of 10",facing:"East",age:"6 years",owner:"Ishita Ghosh",pal:2,geo:[88.415,22.585],amenities:["Lift", "Covered parking", "Power backup", "24×7 security"],desc:"Five minutes from the Sector 5 IT hub. Well connected to the airport and the city centre."},
+  {id:"30",title:"Heritage-style 4 BHK in Alipore",city:"Kolkata",locality:"Alipore",price:38000000,sqft:2650,bhk:4,type:"Apartment",floor:"3 of 6",facing:"West",age:"10 years",owner:"Arindam Sen",pal:3,geo:[88.33,22.535],amenities:["Lift", "Covered parking", "Power backup", "24×7 security", "Garden"],desc:"Large flat in a leafy, quiet neighbourhood close to the zoo and the Alipore race course."},
+  {id:"31",title:"3 BHK in Bodakdev",city:"Ahmedabad",locality:"Bodakdev",price:12600000,sqft:1850,bhk:3,type:"Apartment",floor:"8 of 14",facing:"East",age:"2 years",owner:"Hardik Patel",pal:4,geo:[72.505,23.04],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Gated society"],desc:"Society with a pool and a party lawn. Close to the Sindhu Bhavan road cafés and schools."},
+  {id:"32",title:"Value 2 BHK near SG Highway",city:"Ahmedabad",locality:"Prahlad Nagar",price:7200000,sqft:1150,bhk:2,type:"Apartment",floor:"6 of 12",facing:"North",age:"3 years",owner:"Nisha Shah",pal:5,geo:[72.51,23.012],amenities:["Lift", "Covered parking", "Power backup", "24×7 security", "Gated society"],desc:"Five minutes from SG Highway and the Prahlad Nagar garden. Covered parking and 24×7 security."},
+  {id:"33",title:"3 BHK in Vaishali Nagar",city:"Jaipur",locality:"Vaishali Nagar",price:8400000,sqft:1620,bhk:3,type:"Apartment",floor:"4 of 9",facing:"West",age:"4 years",owner:"Manish Rathore",pal:0,geo:[75.742,26.912],amenities:["Lift", "Covered parking", "Power backup", "Gym", "24×7 security", "Gated society"],desc:"Well kept flat near the Vaishali Nagar market. Easy access to the airport and the Ajmer road."},
+  {id:"34",title:"Villa in Malviya Nagar",city:"Jaipur",locality:"Malviya Nagar",price:19500000,sqft:2800,bhk:4,type:"Villa",floor:"G + 1",facing:"South",age:"5 years",owner:"Divya Sharma",pal:1,geo:[75.82,26.855],amenities:["Covered parking", "Power backup", "24×7 security", "Garden", "Gated society"],desc:"Independent villa with a garden in a gated lane. Near the Jawahar Circle garden."},
+  {id:"35",title:"2 BHK in Porvorim",city:"Goa",locality:"Porvorim",price:8900000,sqft:1040,bhk:2,type:"Apartment",floor:"3 of 5",facing:"East",age:"2 years",owner:"Joaquim Fernandes",pal:2,geo:[73.83,15.538],amenities:["Lift", "Covered parking", "Power backup", "Swimming pool", "24×7 security", "Garden"],desc:"Pool-side flat ten minutes from Panjim and Candolim. Good for a family or a holiday home."},
+  {id:"36",title:"Courtyard villa in Assagao",city:"Goa",locality:"Assagao",price:32000000,sqft:2200,bhk:3,type:"Villa",floor:"G + 1",facing:"North",age:"3 years",owner:"Maria D'Souza",pal:3,geo:[73.78,15.6],amenities:["Covered parking", "Power backup", "Swimming pool", "Garden"],desc:"Portuguese-style villa with a courtyard and a plunge pool, minutes from Vagator and Anjuna."},
+  {id:"37",title:"Spacious 3 BHK in Sector 9",city:"Chandigarh",locality:"Sector 9",price:15800000,sqft:1700,bhk:3,type:"Apartment",floor:"2 of 4",facing:"North",age:"6 years",owner:"Gurpreet Singh",pal:4,geo:[76.789,30.744],amenities:["Lift", "Covered parking", "Power backup", "24×7 security", "Garden"],desc:"Wide, leafy sector near the Sukhna Lake and the Rock Garden. Planned city, quiet roads."},
+  {id:"38",title:"Luxury 4 BHK in Gachibowli",city:"Hyderabad",locality:"Gachibowli",price:28500000,sqft:2600,bhk:4,type:"Apartment",floor:"25 of 40",facing:"West",age:"1 year",owner:"Sandeep Reddy",pal:5,geo:[78.348,17.44],amenities:["Lift", "Covered parking", "Power backup", "Gym", "Swimming pool", "Clubhouse", "24×7 security", "Gated society"],desc:"Sky-high home with a lounge deck and a pool. Close to the DLF cyber city and ISB."},
 ];
 
 /* ---------- Storage (this browser only) ---------- */
@@ -1031,51 +1061,63 @@ function glass(c,x,y,w,h,n){
   circ(c,x+w*0.22,y+h*0.42,h*0.07,"rgba(255,248,225,.9)"); circ(c,x+w*0.7,y+h*0.42,h*0.07,"rgba(255,248,225,.9)");
 }
 function drawExterior(c,w,h,p){
-  let s = (parseInt(String(p.id).replace(/\D/g,""))||5)*13+5; const rnd = () => (s = (s*9301+49297)%233280)/233280;
-  const hz = h*0.78;
-  const sky = c.createLinearGradient(0,0,0,hz); sky.addColorStop(0,"#060b1d"); sky.addColorStop(0.5,"#1c2249"); sky.addColorStop(0.84,"#9a6a58"); sky.addColorStop(1,"#e5a86c");
+  const num = parseInt(String(p.id).replace(/\D/g,"")) || 5;
+  let s = num*13+5; const rnd = () => (s = (s*9301+49297)%233280)/233280;
+  const pal = PALETTES[p.pal ?? 0], gold = num % 2 === 1, hz = h*0.8;
+  // sky: clear day or golden hour
+  const sky = c.createLinearGradient(0,0,0,hz);
+  if (gold){ sky.addColorStop(0,"#4a7fc0"); sky.addColorStop(.55,"#f0b27c"); sky.addColorStop(1,"#ffe4b5"); }
+  else { sky.addColorStop(0,"#3a8bd6"); sky.addColorStop(.6,"#a8d3f2"); sky.addColorStop(1,"#e9f5fd"); }
   c.fillStyle = sky; c.fillRect(0,0,w,h);
-  for (let i=0;i<80;i++) circ(c,rnd()*w,rnd()*hz*0.55,rnd()*1.2+0.3,"rgba(255,255,255,"+(0.25+rnd()*0.55)+")");
-  for (let px=0; px<w; ){
-    const bw = w*(0.03+rnd()*0.05), bh = h*(0.08+rnd()*0.24);
-    rect(c,px,hz-bh,bw,bh,"rgba(14,20,42,.92)");
-    for (let k=0;k<7;k++) if (rnd()<0.4) rect(c,px+rnd()*(bw-4)+1,hz-bh+rnd()*(bh-8)+4,3,3,"rgba(245,200,120,.85)");
-    px += bw+w*0.004;
-  }
-  rect(c,0,hz,w,h-hz,"#0a111f");
-  const tree = (x,y,r) => { rect(c,x-r*0.07,y-r*0.7,r*0.14,r*0.7,"#06101a"); circ(c,x,y-r*1.05,r*0.62,"#0a1a20"); circ(c,x-r*0.38,y-r*0.8,r*0.42,"#08161c"); circ(c,x+r*0.4,y-r*0.85,r*0.44,"#0b1d22"); };
-  if (p.type==="Apartment" || p.type==="Penthouse"){
-    const bw = w*0.26, bx = w*0.37, top = h*0.1, floors = 14, fh = (hz-top)/floors;
-    rect(c,bx-w*0.2,h*0.32,w*0.15,hz-h*0.32,"#101a30"); rect(c,bx+bw+w*0.05,h*0.26,w*0.14,hz-h*0.26,"#101a30");
-    for (let i=0;i<46;i++){ if (rnd()<0.6) rect(c,bx-w*0.19+rnd()*w*0.13,h*0.34+rnd()*(hz-h*0.4),4,6,"rgba(245,200,120,.75)"); if (rnd()<0.6) rect(c,bx+bw+w*0.06+rnd()*w*0.12,h*0.28+rnd()*(hz-h*0.34),4,6,"rgba(245,200,120,.75)"); }
-    rect(c,bx,top,bw,hz-top,"#16213b"); rect(c,bx+bw*0.88,top,bw*0.12,hz-top,"#0e1629");
-    for (let f=0; f<floors; f++){
-      const y = top+f*fh;
-      rect(c,bx-3,y+fh-3,bw+6,3,"#2d3b5e");
-      for (let k=0;k<4;k++){
-        const pen = p.type==="Penthouse" && f<2, lit = pen || rnd()<0.55;
-        rect(c,bx+bw*0.06+k*bw*0.21,y+fh*0.2,bw*0.15,fh*0.58,pen?"#ffd896":lit?"#f0c070":"#26385c");
-      }
+  const sx = w*(gold ? .8 : .18), sy = h*(gold ? .5 : .15), sg = c.createRadialGradient(sx,sy,2,sx,sy,w*.3);
+  sg.addColorStop(0, gold ? "rgba(255,238,196,.95)" : "rgba(255,255,255,.9)"); sg.addColorStop(1,"rgba(255,255,255,0)"); c.fillStyle = sg; c.fillRect(0,0,w,hz);
+  for (let i=0;i<6;i++){ const cx = rnd()*w, cy = h*(.05+rnd()*.26), r = h*(.025+rnd()*.03); for (let k=0;k<4;k++) circ(c,cx+k*r*.9,cy+(k%2)*r*.2,r*(1-k*.1),"rgba(255,255,255,"+(gold ? .32 : .72)+")"); }
+  for (let px=0; px<w; ){ const bw = w*(.03+rnd()*.05), bh = h*(.07+rnd()*.2); rect(c,px,hz-bh,bw,bh,gold ? "rgba(160,125,135,.5)" : "rgba(120,152,188,.5)"); px += bw+w*.004; }
+  const gr = c.createLinearGradient(0,hz,0,h); gr.addColorStop(0,"#62a04e"); gr.addColorStop(1,"#3a6f33"); c.fillStyle = gr; c.fillRect(0,hz,w,h-hz);
+  const tree = (x,y,r) => { rect(c,x-r*.06,y-r*.7,r*.12,r*.7,"#5a4130"); circ(c,x,y-r*1.0,r*.62,"#2f6b36"); circ(c,x-r*.4,y-r*.78,r*.44,"#3b7d40"); circ(c,x+r*.42,y-r*.82,r*.46,"#276030"); circ(c,x+r*.1,y-r*1.25,r*.38,"#4b9150"); };
+  const glassFill = (x,y,ww,hh) => { const g = c.createLinearGradient(x,y,x+ww,y+hh);
+    if (gold){ g.addColorStop(0,"#ffd9a0"); g.addColorStop(1,"#7e6a92"); } else { g.addColorStop(0,"#9ccbea"); g.addColorStop(1,"#2f6395"); }
+    c.fillStyle = g; c.fillRect(x,y,ww,hh); c.fillStyle = "rgba(255,255,255,.25)"; c.beginPath(); c.moveTo(x,y+hh); c.lineTo(x+ww*.55,y); c.lineTo(x+ww*.8,y); c.lineTo(x+ww*.25,y+hh); c.fill(); };
+  const lit = (x,y,ww,hh) => { rect(c,x,y,ww,hh,"#ffd896"); rect(c,x,y,ww,hh*.25,"rgba(255,255,255,.35)"); };
+  if (p.type === "Apartment" || p.type === "Penthouse"){
+    const bw = w*.28, bx = w*.36, top = h*.07, floors = 15, fh = (hz-top)/floors;
+    // neighbouring blocks
+    rect(c,bx-w*.2,h*.3,w*.16,hz-h*.3,gold ? "#c9b3a6" : "#cdd8e2"); rect(c,bx+bw+w*.04,h*.24,w*.15,hz-h*.24,gold ? "#cdb7a8" : "#d3dde6");
+    for (let i=0;i<30;i++){ rect(c,bx-w*.19+rnd()*w*.14,h*.32+rnd()*(hz-h*.4),5,7,"rgba(255,255,255,.5)"); rect(c,bx+bw+w*.05+rnd()*w*.13,h*.26+rnd()*(hz-h*.34),5,7,"rgba(255,255,255,.5)"); }
+    // tower
+    rect(c,bx,top,bw,hz-top,pal.wall); rect(c,bx+bw*.9,top,bw*.1,hz-top,"rgba(0,0,0,.12)");
+    for (let f=0; f<floors; f++){ const y = top+f*fh;
+      rect(c,bx-5,y+fh-4,bw+10,5,"#f6f2ea"); rect(c,bx-5,y+fh+1,bw+10,2,"rgba(0,0,0,.18)");
+      for (let k=0;k<4;k++){ const x = bx+bw*.06+k*bw*.225, ww = bw*.16, hh = fh*.58;
+        if (rnd() < (gold ? .5 : .12)) lit(x,y+fh*.18,ww,hh); else glassFill(x,y+fh*.18,ww,hh);
+        rect(c,x,y+fh*.18+hh*.5,ww,1.5,"rgba(255,255,255,.55)"); }
     }
-    if (p.type==="Penthouse"){ rect(c,bx-8,top-h*0.045,bw+16,h*0.045,"#1d2a49"); rect(c,bx-8,top-h*0.045,bw+16,3,"#e3c590"); const gl = c.createRadialGradient(bx+bw/2,top,5,bx+bw/2,top,bw); gl.addColorStop(0,"rgba(255,200,120,.35)"); gl.addColorStop(1,"rgba(255,200,120,0)"); c.fillStyle = gl; c.fillRect(bx-bw,top-bw,bw*3,bw*2); }
-    rect(c,bx+bw*0.38,hz-fh*1.2,bw*0.24,fh*1.2,"#ffd896");
-    const rg = c.createLinearGradient(0,hz,0,h); rg.addColorStop(0,"rgba(245,190,110,.28)"); rg.addColorStop(1,"rgba(245,190,110,0)"); c.fillStyle = rg; c.fillRect(bx,hz,bw,h-hz);
-    tree(w*0.1,hz+h*0.06,h*0.2); tree(w*0.93,hz+h*0.05,h*0.17);
+    if (p.type === "Penthouse"){ const ty = top-h*.05; rect(c,bx-10,ty+h*.05-6,bw+20,8,"#f6f2ea"); glassFill(bx+bw*.08,ty,bw*.84,h*.05); rect(c,bx+bw*.08,ty,bw*.84,3,pal.accent); }
+    rect(c,bx+bw*.36,hz-fh*1.3,bw*.28,fh*1.3,"#ffd896"); rect(c,bx+bw*.3,hz-fh*1.3-6,bw*.4,7,pal.accent);
+    rect(c,bx-w*.04,hz,bw+w*.08,h*.035,"#cfc9bd");
+    tree(w*.1,hz+h*.07,h*.21); tree(w*.9,hz+h*.07,h*.19); tree(w*.28,hz+h*.1,h*.1); tree(w*.74,hz+h*.1,h*.11);
   } else {
-    const gx = w*0.08, gw = w*0.84, mid = h*0.5;
-    rect(c,gx+gw*0.3,h*0.27,gw*0.62,mid-h*0.27,"#141d36");
-    glass(c,gx+gw*0.325,h*0.305,gw*0.57,mid-h*0.27-h*0.07,4);
-    rect(c,gx+gw*0.3-12,h*0.27-8,gw*0.62+24,9,"#2c3858"); rect(c,gx+gw*0.3-12,h*0.27-8,gw*0.62+24,2,"#e3c590");
-    rect(c,gx,mid,gw*0.84,hz-mid,"#0f172f");
-    glass(c,gx+gw*0.03,mid+h*0.045,gw*0.78,hz-mid-h*0.09,5);
-    rect(c,gx-14,mid-8,gw*0.84+28,9,"#2c3858"); rect(c,gx-14,mid-8,gw*0.84+28,2,"#e3c590");
-    const gl = c.createRadialGradient(w*0.5,mid+h*0.1,10,w*0.5,mid+h*0.1,w*0.55); gl.addColorStop(0,"rgba(255,190,110,.22)"); gl.addColorStop(1,"rgba(255,190,110,0)"); c.fillStyle = gl; c.fillRect(0,0,w,h);
-    const pl = c.createLinearGradient(0,hz,0,h); pl.addColorStop(0,"#21466c"); pl.addColorStop(1,"#0a1a33"); c.fillStyle = pl; c.fillRect(0,hz,w,h-hz);
-    rect(c,0,hz,w,3,"#3b5f88");
-    rect(c,gx+gw*0.03,hz+5,gw*0.78,(hz-mid)*0.55,"rgba(255,200,130,.17)");
-    for (let i=0;i<10;i++) rect(c,gx+gw*0.03+rnd()*gw*0.78,hz+8+rnd()*h*0.1,gw*0.08,1.5,"rgba(255,235,200,.25)");
-    tree(w*0.05,hz+3,h*0.22); tree(w*0.96,hz+2,h*0.19);
+    const gx = w*.1, gw = w*.8, mid = h*.5, roofH = p.type === "Independent House" ? h*.13 : 0;
+    // upper volume
+    rect(c,gx+gw*.28,h*.27,gw*.62,mid-h*.27,pal.wall); glassFill(gx+gw*.31,h*.3,gw*.56,mid-h*.27-h*.06); rect(c,gx+gw*.31+gw*.28,h*.3,3,mid-h*.27-h*.06,"rgba(255,255,255,.6)");
+    if (roofH){ poly(c,[[gx+gw*.26,h*.27],[gx+gw*.59,h*.27-roofH],[gx+gw*.92,h*.27]],"#b0583a"); poly(c,[[gx+gw*.59,h*.27-roofH],[gx+gw*.92,h*.27],[gx+gw*.59,h*.27]],"rgba(0,0,0,.14)"); }
+    else { rect(c,gx+gw*.26,h*.27-9,gw*.66,10,"#f3efe7"); rect(c,gx+gw*.26,h*.27+1,gw*.66,3,"rgba(0,0,0,.15)"); }
+    // lower volume
+    rect(c,gx,mid,gw*.86,hz-mid,pal.wall); rect(c,gx+gw*.86-gw*.03,mid,gw*.03,hz-mid,"rgba(0,0,0,.1)");
+    glassFill(gx+gw*.03,mid+h*.04,gw*.5,hz-mid-h*.08); lit(gx+gw*.56,mid+h*.04,gw*.12,hz-mid-h*.08); glassFill(gx+gw*.7,mid+h*.04,gw*.12,hz-mid-h*.08);
+    rect(c,gx+gw*.03+gw*.25,mid+h*.04,3,hz-mid-h*.08,"rgba(255,255,255,.6)");
+    rect(c,gx-14,mid-8,gw*.86+28,10,"#f6f2ea"); rect(c,gx-14,mid+2,gw*.86+28,3,"rgba(0,0,0,.18)");
+    rect(c,gx+gw*.03,hz-6,gw*.5,6,pal.accent);
+    // pool and path
+    const pl = c.createLinearGradient(0,hz+h*.03,0,h); pl.addColorStop(0,"#52c0e0"); pl.addColorStop(1,"#2a8fc0"); c.fillStyle = pl; c.fillRect(gx+gw*.05,hz+h*.035,gw*.55,h*.1);
+    rect(c,gx+gw*.05,hz+h*.035,gw*.55,3,"rgba(255,255,255,.7)"); for (let i=0;i<9;i++) rect(c,gx+gw*.06+rnd()*gw*.52,hz+h*.05+rnd()*h*.07,gw*.05,1.5,"rgba(255,255,255,.5)");
+    rect(c,gx+gw*.04,hz+h*.03,gw*.57,h*.01,"#e7e0d2");
+    rect(c,gx+gw*.64,hz+h*.03,gw*.14,h*.17,"#d8cfbc");
+    tree(w*.05,hz+h*.04,h*.25); tree(w*.96,hz+h*.05,h*.22); tree(w*.88,hz+h*.13,h*.12);
   }
+  // warm light wash on golden-hour shots, gentle vignette on all
+  if (gold){ c.fillStyle = "rgba(255,170,90,.12)"; c.fillRect(0,0,w,h); }
+  const vg = c.createRadialGradient(w/2,h/2,h*.4,w/2,h/2,w*.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.22)"); c.fillStyle = vg; c.fillRect(0,0,w,h);
 }
 
 const imgCache = new Map();
@@ -2182,7 +2224,7 @@ function goBrowse(o){
 }
 
 /* ================= Zoomable dotted map of India ================= */
-const CITY_GEO = {"Mumbai":[72.88,19.07],"Bengaluru":[77.59,12.97],"Pune":[73.86,18.52],"Hyderabad":[78.48,17.38],"Delhi NCR":[77.21,28.61],"Chennai":[80.27,13.08]};
+const CITY_GEO = {"Mumbai":[72.88,19.07],"Bengaluru":[77.59,12.97],"Pune":[73.86,18.52],"Hyderabad":[78.48,17.38],"Delhi NCR":[77.21,28.61],"Chennai":[80.27,13.08],"Kolkata":[88.36,22.57],"Ahmedabad":[72.57,23.02],"Jaipur":[75.79,26.91],"Goa":[73.83,15.50],"Chandigarh":[76.78,30.73]};
 const INDIA = [[74.4,37.0],[75.9,36.6],[77.8,35.5],[78.9,34.3],[78.7,33.0],[79.2,32.4],[78.4,31.3],[79.1,30.6],[80.2,30.4],[80.6,29.8],[80.1,28.8],[81.3,28.2],[82.5,27.6],[84.0,27.3],[85.2,26.7],[86.9,26.4],[88.1,26.4],[88.2,27.9],[88.9,27.2],[89.9,28.2],[91.7,27.8],[92.6,28.2],[94.2,29.2],[95.9,29.3],[97.3,28.3],[96.2,27.3],[95.2,26.1],[94.6,24.6],[93.3,23.0],[92.5,22.0],[92.3,23.7],[91.6,24.1],[90.7,25.1],[89.9,25.3],[89.1,26.3],[88.5,25.3],[88.7,24.2],[88.8,22.6],[87.6,21.5],[86.9,21.2],[86.8,20.2],[85.7,19.7],[84.8,19.2],[83.5,18.1],[82.3,16.7],[81.2,16.2],[80.3,15.5],[80.1,13.8],[80.3,12.4],[79.8,10.9],[79.8,10.3],[79.2,9.3],[78.2,8.9],[77.5,8.1],[76.9,8.1],[76.4,9.2],[75.8,11.2],[74.8,12.9],[74.2,14.8],[73.7,16.0],[73.3,17.6],[72.8,19.0],[72.8,20.4],[72.6,21.3],[72.7,21.9],[72.2,21.5],[71.0,20.8],[70.2,21.2],[69.0,22.3],[69.5,22.8],[70.4,22.9],[68.8,23.3],[68.2,23.7],[68.8,24.3],[69.9,24.2],[70.5,24.4],[71.1,24.4],[70.0,25.9],[70.2,27.0],[70.5,28.0],[71.9,28.2],[72.9,29.1],[73.9,29.9],[74.6,31.0],[74.5,32.2],[75.4,32.8],[74.1,33.9],[73.8,34.5],[74.5,35.5]];
 const KC = Math.cos(22*Math.PI/180);
 function inIndia(x, y){
@@ -2193,6 +2235,7 @@ function inIndia(x, y){
 }
 /* Approximate spot for each home: around its city centre (the sample homes have no exact coordinates). */
 function propGeo(p){
+  if (p.geo) return p.geo;
   const g0 = state.geo && state.geo[p.id]; if (g0 && !g0.approx) return [g0.lon, g0.lat];
   const b = CITY_GEO[p.city]; if (!b) return null;
   let h = 0; for (const ch of String(p.locality)) h = (h*31 + ch.charCodeAt(0)) >>> 0;
