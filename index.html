@@ -1228,13 +1228,29 @@ function imageFor(p, kind){
   const url = cv.toDataURL("image/jpeg",0.86);
   imgCache.set(k,url); return url;
 }
+/* ---------- Your own photos ----------
+   Drop real pictures into photos/<listing number>/ and the site uses them instead of the drawings:
+   exterior.jpg, living.jpg, bedroom.jpg, kitchen.jpg, bathroom.jpg and 360.jpg (a 2:1 panorama). See photos/README.md. */
+const FILE_PHOTOS = {};
+const PHOTO_NAMES = [["exterior","Building"],["living","Living room"],["bedroom","Bedroom"],["kitchen","Kitchen"],["bathroom","Bathroom"]];
+function probePhotos(){
+  let t = null; const again = () => { clearTimeout(t); t = setTimeout(route, 400); };
+  const tryImg = (url, ok) => { const im = new Image(); im.onload = () => { if (im.naturalWidth > 10) ok(im); }; im.src = url; };
+  SAMPLE.forEach(p => { const base = "photos/" + p.id + "/", slot = () => (FILE_PHOTOS[p.id] = FILE_PHOTOS[p.id] || {});
+    PHOTO_NAMES.forEach(([n]) => tryImg(base + n + ".jpg", () => { slot()[n] = base + n + ".jpg"; again(); }));
+    tryImg(base + "360.jpg", im => { slot().pano = im; again(); });
+  });
+}
 function photoForRoom(p, roomName){
+  const f0 = FILE_PHOTOS[p.id], t0 = roomType(roomName), n0 = t0 === "bath" ? "bathroom" : t0;
+  if (f0 && f0[n0] && !(p.photos||[]).some(ph => ph.room === roomName)) return f0[n0];
   const up = (p.photos||[]).find(ph => ph.room === roomName);
   return up ? up.src : imageFor(p, roomType(roomName));
 }
-function coverFor(p){ return p.photos && p.photos.length ? (p.photos.find(ph=>ph.room==="Exterior")||p.photos[0]).src : imageFor(p,"exterior"); }
+function coverFor(p){ const f = FILE_PHOTOS[p.id]; if (f && f.exterior && !(p.photos && p.photos.length)) return f.exterior; return p.photos && p.photos.length ? (p.photos.find(ph=>ph.room==="Exterior")||p.photos[0]).src : imageFor(p,"exterior"); }
 function galleryFor(p){
   if (p.photos && p.photos.length) return p.photos.map(ph => ({src:ph.src, cap:ph.room || "Photo"}));
+  const f = FILE_PHOTOS[p.id]; if (f && PHOTO_NAMES.some(([n]) => f[n])) return PHOTO_NAMES.filter(([n]) => f[n]).map(([n, cap]) => ({src:f[n], cap}));
   const plan = planFor(p), seen = new Set(), out = [{src:imageFor(p,"exterior"),cap:"Building"}];
   plan.rooms.forEach(r => { if (!seen.has(r.type) && r.type!=="utility"){ seen.add(r.type); out.push({src:imageFor(p,r.type),cap:r.name}); } });
   return out;
@@ -1330,6 +1346,7 @@ function drawPano(c,W,H,type,pal){
 }
 const panoCache = new Map();
 function panoFor(p, roomName){
+  const f = FILE_PHOTOS[p.id]; if (f && f.pano) return f.pano;
   const t = roomType(roomName), k = p.id+"|"+t+"|"+p.pal;
   if (!panoCache.has(k)){ const cv = document.createElement("canvas"); cv.width = 2400; cv.height = 760; const cc = cv.getContext("2d"); drawPano(cc,2400,760,t,PALETTES[p.pal ?? 0]); tint(cc,2400,760); panoCache.set(k,cv); }
   return panoCache.get(k);
@@ -2675,6 +2692,7 @@ function mountSpot(rail){
 })();
 
 route();
+probePhotos();
 (async () => {
   if (cloud.on && cloud.session) { await cloud.loadUser(); }
   else if (cloud.on && state.user) { state.user = null; persist(); }
