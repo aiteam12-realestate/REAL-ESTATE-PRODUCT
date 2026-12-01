@@ -2227,11 +2227,11 @@ function mountLanding(root){
   thumbs.onclick = e => { const b = e.target.closest("[data-go]"); if (b){ show(+b.dataset.go); restart(); } };
   root.addEventListener("click", e => { if (e.target.closest("button")) return; location.hash = "#property-" + items[i].p.id; });
   root.style.cursor = "pointer";
-  // gentle 3D tilt of the circles and a slow drift of the picture that follows the pointer
+  // gentle 3D tilt of the circles only; the background picture stays still
   if (!reduce && matchMedia("(hover:hover)").matches){
     root.addEventListener("pointermove", e => { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      thumbs.style.transform = `rotateY(${-x * 26}deg) rotateX(${y * 18}deg)`; imgs[i].style.translate = `${-x * 18}px ${-y * 12}px`; });
-    root.addEventListener("pointerleave", () => { thumbs.style.transform = ""; imgs[i].style.translate = ""; });
+      thumbs.style.transform = `rotateY(${-x * 26}deg) rotateX(${y * 18}deg)`; });
+    root.addEventListener("pointerleave", () => { thumbs.style.transform = ""; });
   }
   show(0); restart();
 }
