@@ -708,6 +708,10 @@ html.js-rv .rv.in{opacity:1;transform:none}
 @keyframes lhbar{from{width:0}to{width:100%}}
 @media (max-width:700px){.lh{min-height:560px}.lh-copy{padding:34px 22px 0}.lh-panel{padding:18px 18px;gap:14px;min-width:0;right:0}.lh-thumbs{display:none}.lh-nav button{width:42px;height:42px}.lh-dots{left:18px;bottom:128px}}
 @media (prefers-reduced-motion:reduce){.lh .sl.on{animation:none}.lh-dots i.on::after{animation:none;width:100%}}
+
+.searchbar{margin-top:20px;grid-template-columns:1.3fr 1fr 1fr 1fr 1fr auto}
+@media (max-width:900px){.searchbar{grid-template-columns:1fr 1fr;margin-top:16px}}
+@media (max-width:520px){.searchbar{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -758,6 +762,10 @@ function emi(P, ratePct, years){
 const DEFAULT_LOAN = {down:20, rate:8.5, years:20};
 const defaultEmi = p => emi(p.price*(1-DEFAULT_LOAN.down/100), DEFAULT_LOAN.rate, DEFAULT_LOAN.years);
 const ppsf = p => p.price / p.sqft;
+/* Vastu fit from the main entrance direction. A simple guide, not a vastu consultant's report.
+   High: North, East, North-East. Medium: North-West, South-East, West. Low: South, South-West. */
+const VASTU = {"North":"High","East":"High","North-East":"High","North-West":"Medium","South-East":"Medium","West":"Medium","South":"Low","South-West":"Low"};
+const vastuLevel = p => VASTU[p.facing] || "";
 function isoDate(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function addDays(n){ const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); return d; }
 function fmtDate(iso, opts){ const [y,m,d] = iso.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-IN", opts || {weekday:"short",day:"numeric",month:"short"}); }
@@ -855,7 +863,7 @@ const state = {
   reports: saved?.reports || [],
   geo: saved?.geo || {},
   cloudProps: [],
-  filters: {q:"",city:"",budget:"",bhk:"",type:"",sort:"new"},
+  filters: {q:"",city:"",budget:"",bhk:"",type:"",vastu:"",sort:"new"},
   ownerView: "Priya Sharma",
   draftPhotos: [],
   lastBooking: null
@@ -1277,8 +1285,8 @@ function imageFor(p, kind){
    exterior.jpg, living.jpg, bedroom.jpg, kitchen.jpg, bathroom.jpg and 360.jpg (a 2:1 panorama). See photos/README.md. */
 const FILE_PHOTOS = {};
 const PHOTO_NAMES = [["exterior","Building"],["living","Living room"],["bedroom","Bedroom"],["kitchen","Kitchen"],["bathroom","Bathroom"]];
-const SHARED_ROOMS = {living:[], bedroom:[], kitchen:[], bath:[]}, SHARED_PANO = {living:[], bedroom:[], kitchen:[], bath:[]};
-const ROOM_FILE = {living:"living", bedroom:"bedroom", kitchen:"kitchen", bath:"bathroom"};
+const SHARED_ROOMS = {living:[], bedroom:[], kitchen:[], bath:[], dining:[], pooja:[]}, SHARED_PANO = {living:[], bedroom:[], kitchen:[], bath:[], dining:[], pooja:[]};
+const ROOM_FILE = {living:"living", bedroom:"bedroom", kitchen:"kitchen", bath:"bathroom", dining:"dining", pooja:"pooja"};
 const pickBy = (list, p) => { const n = parseInt(String(p.id).replace(/\D/g,"")) || 0; return list[(n + Math.floor(n/2)) % list.length]; };
 let reTimer = null; const reRoute = () => { clearTimeout(reTimer); reTimer = setTimeout(route, 500); };
 const tryImg = (url, ok) => { const im = new Image(); im.onload = () => { if (im.naturalWidth > 10) ok(im); }; im.src = url; };
@@ -1502,7 +1510,7 @@ function filtered(){
   let list = allProps().filter(p => !state.hidden.includes(p.id)).filter(p =>
     (!f.city || p.city===f.city) && p.price>=lo && p.price<hi &&
     (!f.bhk || (f.bhk==="4" ? p.bhk>=4 : p.bhk===+f.bhk)) &&
-    (!f.type || p.type===f.type) &&
+    (!f.type || p.type===f.type) && (!f.vastu || vastuLevel(p)===f.vastu) &&
     (!f.q || (p.title+" "+p.locality+" "+p.city).toLowerCase().includes(f.q.toLowerCase())));
   const s = f.sort;
   if (s==="low") list.sort((a,b)=>a.price-b.price);
@@ -1514,7 +1522,7 @@ function filtered(){
 }
 function cardHtml(p){
   return `<article class="card">
-    <a class="card-media" href="#property-${p.id}"><img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy"><button class="heart" type="button" data-fav="${p.id}" aria-pressed="${state.favs.includes(p.id)}" aria-label="Save ${esc(p.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></button><div class="badges"><span class="badge">Sample listing</span><span class="badge tour-badge">360° tour</span></div></a>
+    <a class="card-media" href="#property-${p.id}"><img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy"><button class="heart" type="button" data-fav="${p.id}" aria-pressed="${state.favs.includes(p.id)}" aria-label="Save ${esc(p.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></button><div class="badges"><span class="badge">Sample listing</span>${vastuLevel(p) ? `<span class="badge">Vastu ${vastuLevel(p)}</span>` : ""}<span class="badge tour-badge">360° tour</span></div></a>
     <div class="card-body">
       <h3><a href="#property-${p.id}">${esc(p.title)}</a></h3>
       <p class="loc-line">${ICON.pin}${esc(p.locality)}, ${esc(p.city)}</p>
@@ -1536,6 +1544,7 @@ function renderBrowse(app){
       <div class="sb-field"><label for="f-city">Location</label><select class="input" id="f-city"><option value="">Any location</option>${CITIES.map(c=>`<option ${f.city===c?"selected":""}>${c}</option>`).join("")}</select></div>
       <div class="sb-field"><label for="f-type">Property type</label><select class="input" id="f-type"><option value="">Any type</option>${TYPES.map(t=>`<option ${f.type===t?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="sb-field"><label for="f-budget">Price range</label><select class="input" id="f-budget">${[["","Any budget"],["u50","Under ₹50 L"],["50-100","₹50 L – ₹1 Cr"],["100-200","₹1 – 2 Cr"],["200-400","₹2 – 4 Cr"],["400","Above ₹4 Cr"]].map(([v,l])=>`<option value="${v}" ${f.budget===v?"selected":""}>${l}</option>`).join("")}</select></div>
+      <div class="sb-field"><label for="f-vastu">Vastu fit</label><select class="input" id="f-vastu">${[["","Any"],["High","High"],["Medium","Medium"],["Low","Low"]].map(([v,l])=>`<option value="${v}" ${f.vastu===v?"selected":""}>${l}</option>`).join("")}</select></div>
       <button type="button" class="btn cta" data-scroll="results">Show homes</button>
     </div>
   </form>
@@ -1559,7 +1568,7 @@ function renderBrowse(app){
   };
   const onInput = e => {
     const id = e.target.id;
-    if (id==="f-q") f.q = e.target.value; if (id==="f-city") f.city = e.target.value; if (id==="f-budget") f.budget = e.target.value; if (id==="f-type") f.type = e.target.value; if (id==="f-sort") f.sort = e.target.value;
+    if (id==="f-q") f.q = e.target.value; if (id==="f-city") f.city = e.target.value; if (id==="f-budget") f.budget = e.target.value; if (id==="f-type") f.type = e.target.value; if (id==="f-vastu") f.vastu = e.target.value; if (id==="f-sort") f.sort = e.target.value;
     draw();
   };
   const form = $("#filters"), extra = $("#extra");
@@ -1569,7 +1578,7 @@ function renderBrowse(app){
   extra.addEventListener("click", e => {
     const b = e.target.closest("[data-bhk]"); if (b){ f.bhk = b.dataset.bhk; $$("[data-bhk]").forEach(x => x.setAttribute("aria-pressed", x===b)); draw(); }
   });
-  const reset = () => { Object.assign(f,{q:"",city:"",budget:"",bhk:"",type:"",sort:"new"}); renderBrowse(app); updateCompareUI(); document.getElementById("results").scrollIntoView(); };
+  const reset = () => { Object.assign(f,{q:"",city:"",budget:"",bhk:"",type:"",vastu:"",sort:"new"}); renderBrowse(app); updateCompareUI(); document.getElementById("results").scrollIntoView(); };
   $("#f-reset").addEventListener("click", reset);
   app.addEventListener("click", e => {
     if (e.target.id==="empty-reset") reset();
@@ -1648,7 +1657,7 @@ function renderProperty(app, id){
       <div class="section-head"><div><span class="eyebrow">Details</span><h2 style="margin-top:8px">About this home</h2><p>&nbsp;</p></div></div>
       <div class="panel details">
         <p>${esc(p.desc || "No description added yet.")}</p>
-        <div class="kv"><div><span>Property type</span><b>${esc(p.type)}</b></div><div><span>Floor</span><b>${esc(p.floor||"—")}</b></div><div><span>Facing</span><b>${esc(p.facing||"—")}</b></div><div><span>Age of property</span><b>${esc(p.age||"—")}</b></div></div>
+        <div class="kv"><div><span>Property type</span><b>${esc(p.type)}</b></div><div><span>Floor</span><b>${esc(p.floor||"—")}</b></div><div><span>Facing</span><b>${esc(p.facing||"—")}${vastuLevel(p) ? ` · Vastu ${vastuLevel(p)}` : ""}</b></div><div><span>Age of property</span><b>${esc(p.age||"—")}</b></div></div>
         <div><span class="lbl">Amenities</span><div class="amen" style="margin-top:8px">${(p.amenities||[]).map(a=>`<span>${esc(a)}</span>`).join("") || '<span class="muted">None listed</span>'}</div></div>
         <div class="owner-line"><span class="avatar">${esc(initials(p.owner))}</span><div><b>${esc(p.owner)}</b><div class="muted" style="font-size:13px">Owner · replies to visit requests in the owner dashboard</div></div></div>
       </div>
@@ -2433,7 +2442,7 @@ document.addEventListener("click", e => {
 /* ================= Shared helpers ================= */
 const liveProps = () => allProps().filter(p => !state.hidden.includes(p.id));
 function goBrowse(o){
-  const f = state.filters; f.q = ""; f.budget = ""; f.bhk = ""; f.city = o.city || ""; f.type = o.type || "";
+  const f = state.filters; f.q = ""; f.budget = ""; f.bhk = ""; f.city = o.city || ""; f.type = o.type || ""; f.vastu = "";
   if ((location.hash || "#home") === "#browse") route(); else location.hash = "#browse";
 }
 
