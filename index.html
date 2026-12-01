@@ -1218,7 +1218,18 @@ function drawExterior(c,w,h,p){
 }
 
 const imgCache = new Map();
+/* Real pictures shared by home type until each home gets its own in photos/<id>/. */
+const TYPE_POOL = {
+  "Apartment": ["photos/shared/apartment-1.jpg","photos/shared/penthouse-1.jpg"],
+  "Penthouse": ["photos/shared/penthouse-1.jpg"],
+  "Villa": ["photos/2/exterior.jpg","photos/shared/villa-2.jpg"],
+  "Independent House": ["photos/shared/house-1.jpg","photos/shared/villa-2.jpg"]
+};
 function imageFor(p, kind){
+  if (kind === "exterior"){
+    const f = FILE_PHOTOS[p.id]; if (f && f.exterior) return f.exterior;
+    const pool = TYPE_POOL[p.type]; if (pool && pool.length) return pool[(parseInt(String(p.id).replace(/\D/g,"")) || 0) % pool.length];
+  }
   const k = p.id+"|"+kind+"|"+p.type+"|"+p.pal;
   if (imgCache.has(k)) return imgCache.get(k);
   const W = 1280, H = 800;
