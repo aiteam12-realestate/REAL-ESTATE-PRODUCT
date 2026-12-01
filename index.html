@@ -1020,6 +1020,14 @@ a{text-underline-offset:4px}
 
 /* the map markers keep their round shape on purpose */
 .gcity b,#homeGlobe .gcity b,.gpin,.tour .compass{border-radius:999px}
+
+/* ---- Map markers: sharp squares and diamonds instead of circles; warmer, calmer map colours ---- */
+.globe-wrap .leaflet-tile-pane{filter:sepia(.32) saturate(.7) contrast(.96) brightness(1.03)}
+.gcity b,#homeGlobe .gcity b{min-width:42px;height:42px;padding:0 10px;border-radius:0;background:var(--ink);color:#f6efe3;font:500 18px/1 var(--font-body);letter-spacing:.02em;box-shadow:0 8px 18px rgba(42,33,24,.35);border:1px solid rgba(246,239,227,.55)}
+.gcity:hover b{background:var(--accent)}
+.gcity span,#homeGlobe .gcity span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;color:#2a2118;text-shadow:0 0 3px #f6efe3,0 0 3px #f6efe3,0 0 8px #f6efe3}
+.gpin{border-radius:0;width:16px;height:16px;background:var(--ink);border:2px solid #f6efe3;transform:rotate(45deg);box-shadow:0 3px 8px rgba(42,33,24,.45)}
+.gpin:hover{transform:rotate(45deg) scale(1.3);background:var(--accent)}
 </style>
 </head>
 <body>
