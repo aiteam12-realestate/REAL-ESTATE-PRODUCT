@@ -1228,7 +1228,7 @@ const TYPE_POOL = {
 function imageFor(p, kind){
   if (kind === "exterior"){
     const f = FILE_PHOTOS[p.id]; if (f && f.exterior) return f.exterior;
-    const pool = TYPE_POOL[p.type]; if (pool && pool.length) return pool[(parseInt(String(p.id).replace(/\D/g,"")) || 0) % pool.length];
+    const pool = TYPE_POOL[p.type]; if (pool && pool.length) return pool[((n => n + Math.floor(n / 2))(parseInt(String(p.id).replace(/\D/g,"")) || 0)) % pool.length];
   }
   const k = p.id+"|"+kind+"|"+p.type+"|"+p.pal;
   if (imgCache.has(k)) return imgCache.get(k);
