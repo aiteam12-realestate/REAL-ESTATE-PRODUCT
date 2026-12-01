@@ -755,7 +755,7 @@ html,body{overflow-x:clip}
 /* ---- Dark map that melts into the site ---- */
 .globe-wrap{background:transparent}
 .globe-wrap .gmap.leaflet-container{background:#0b1322}
-.globe-wrap .gmap::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:rgba(18,38,78,.5);mix-blend-mode:color}
+.globe-wrap .gmap::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:rgba(34,78,150,.4);mix-blend-mode:color}
 .gcity span{color:#f2ede3;text-shadow:0 0 4px #070d1a,0 0 8px #070d1a,0 1px 2px #070d1a}
 .ghome{box-shadow:0 8px 20px rgba(0,0,0,.55)}
 .globe-wrap .leaflet-control-attribution{background:rgba(7,13,26,.6);color:#8d97ac}
@@ -770,6 +770,10 @@ html,body{overflow-x:clip}
 #homeGlobe .globe-card{display:none}
 #homeGlobe .gcity b{min-width:0;height:auto;padding:0;border-radius:0;background:none;box-shadow:none;color:#e3c590;font:600 34px/1 var(--font-display);text-shadow:0 0 6px #070d1a,0 0 14px #070d1a,0 2px 3px #070d1a}
 #homeGlobe .gcity{gap:2px}
+
+/* brighter map */
+.globe-wrap .leaflet-tile-pane{filter:brightness(1.7) contrast(1.12) saturate(1.1)}
+#homeGlobe .gmap{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
 </style>
 </head>
 <body>
