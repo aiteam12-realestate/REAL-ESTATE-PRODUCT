@@ -739,7 +739,17 @@ html,body{overflow-x:clip}
 .lh-thumbs{right:var(--gut);bottom:48px}
 .lh-dots{left:var(--gut);bottom:150px}
 .lh-nav button{border-color:rgba(255,255,255,.35)}
-@media (max-width:700px){.lh{min-height:600px}.lh-copy{padding-top:60px}.lh-panel{left:var(--gut);right:var(--gut);min-width:0;bottom:24px}.lh-dots{bottom:132px}}
+@media (max-width:700px){
+  .lh{min-height:0;display:flex;flex-direction:column;padding-bottom:34px}
+  .lh-copy{padding:56px var(--gut) 0}
+  .lh-h1{font-size:clamp(34px,13vw,64px)}
+  .lh-sub{font-size:15px}
+  .lh-dots{position:relative;left:auto;bottom:auto;margin:26px var(--gut) 0}
+  .lh-panel{position:relative;left:auto;right:auto;bottom:auto;margin:14px var(--gut) 0;min-width:0;flex-wrap:wrap;gap:14px;padding-top:18px}
+  .lh-big{font-size:clamp(40px,15vw,60px);white-space:normal}
+  .lh-name{max-width:none;flex:1 1 100%}
+  .lh-nav{margin-left:0}
+}
 #homeGlobe{border-color:transparent;box-shadow:0 40px 90px -30px rgba(0,0,0,.55)}
 </style>
 </head>
