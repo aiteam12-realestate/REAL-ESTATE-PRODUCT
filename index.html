@@ -22,6 +22,8 @@
 <meta name="twitter:title" content="Ghar360 — Luxury Homes across India">
 <meta name="twitter:description" content="Floor plans, photos, 360° tours, prices and nearby places. Compare homes and book a visit.">
 <meta name="twitter:image" content="https://realestateproduct.vercel.app/og-image.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -654,6 +656,23 @@ html.js-rv .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.mesh::before,.mesh::after,.contact-r .bloom{animation:none}}
 @media (max-width:900px){.nav{border-radius:18px}}
 @media (prefers-reduced-motion:reduce){.dcard,.dflip,.kiln-card,.kiln-in,.mshell,.mp,.nav .nav-hl{transition-duration:.01s!important;transition-delay:0s!important}}
+
+/* ---- Real map (Leaflet + OpenStreetMap data) ---- */
+.globe-wrap{isolation:isolate;background:#e8eef2}
+.globe-wrap .gmap{position:absolute;inset:0;z-index:0;font-family:var(--font-body)}
+.globe-wrap .gmap.leaflet-container{background:#dfe9ee}
+.globe-card,.globe-wrap .map-ctrl,.globe-chips{z-index:1100}
+.globe-wrap .globe-chips{bottom:36px}
+.globe-wrap .leaflet-control-attribution{font-size:10.5px;background:rgba(255,255,255,.8)}
+.gcity{display:grid;justify-items:center;gap:3px;transform:translate(-50%,-100%);width:max-content;cursor:pointer;transition:transform .2s}
+.gcity:hover{transform:translate(-50%,-100%) translateY(-3px)}
+.gcity b{min-width:38px;height:38px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:var(--gold-grad);color:var(--accent-ink);font:700 16px var(--font-body);box-shadow:0 6px 16px rgba(0,0,0,.35),0 0 0 4px rgba(7,13,26,.55)}
+.gcity span{font:700 13px var(--font-body);color:#0d1626;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff;white-space:nowrap}
+.ghome{transform:translate(-50%,-100%);width:max-content;padding:6px 11px;border-radius:999px;background:#0e1830;color:var(--accent-hi);border:1px solid rgba(201,164,106,.7);font:700 13px var(--font-body);box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer;position:relative;margin-top:-6px}
+.ghome::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:#0e1830;border-right:1px solid rgba(201,164,106,.7);border-bottom:1px solid rgba(201,164,106,.7);transform:translateX(-50%) rotate(45deg)}
+.ghome.on{background:var(--gold-grad);color:var(--accent-ink)}
+.ghome.on::after{background:#b48f56}
+.gmap-off{position:absolute;inset:0;display:grid;place-items:center;color:#31405b;padding:20px;text-align:center}
 </style>
 </head>
 <body>
@@ -2179,21 +2198,23 @@ function propGeo(p){
   return [b[0] + Math.cos(a)*r/KC + ((h2 % 7) - 3)*0.004, b[1] + Math.sin(a)*r + (((h2 >>> 3) % 7) - 3)*0.004];
 }
 function globeHtml(){
-  return `<canvas tabindex="0" role="img" aria-label="Dotted map of India with homes. Drag to move, use plus and minus to zoom, click a home to see it."></canvas>
+  return `<div class="gmap" role="application" aria-label="Map of India with homes. Drag to move, use plus and minus to zoom, tap a number to open that city."></div>
   <div class="globe-card" aria-live="polite"></div>
   <div class="map-ctrl zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="home" aria-label="Show all of India" style="font-size:16px">⌂</button></div>
   <div class="globe-chips">${Object.keys(CITY_GEO).map(c => `<button type="button" data-city="${c}" aria-pressed="false">${c}</button>`).join("")}</div>`;
 }
+/* Style of the map tiles (OpenStreetMap data, drawn by CARTO). Swap "rastertiles/voyager" for "dark_all" for a dark map. */
+const MAP_TILES = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
 function mountGlobe(root, focus, focusId){
   if (!root) return;
-  const cv = root.querySelector("canvas"), ctx = cv.getContext("2d"), card = root.querySelector(".globe-card"), chips = [...root.querySelectorAll("[data-city]")];
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let W = 0, H = 0, dpr = 1, cLon = 80.2, cLat = 22.3, S = 10, S0 = 10, vis = true, dirty = true, active = false, anim = null, hits = [], sel = focusId || null, first = true;
-  const MAXS = 4200;
-  const sx = lon => W/2 + (lon - cLon)*KC*S, sy = lat => H/2 - (lat - cLat)*S;
-  const unx = x => cLon + (x - W/2)/(KC*S), uny = y => cLat - (y - H/2)/S;
+  const el = root.querySelector(".gmap"), card = root.querySelector(".globe-card"), chips = [...root.querySelectorAll("[data-city]")];
+  if (!window.L){ el.innerHTML = `<div class="gmap-off">The map could not load. Check your internet connection and refresh.</div>`; return; }
   const items = () => liveProps().map(p => ({p, g: propGeo(p)})).filter(x => x.g);
-  const clampC = () => { cLon = Math.max(66, Math.min(98, cLon)); cLat = Math.max(5, Math.min(38, cLat)); };
+  let sel = focusId || null;
+  const map = L.map(el, {zoomControl:false, minZoom:4, maxZoom:18, scrollWheelZoom:false, worldCopyJump:false, maxBounds:[[-2,60],[42,105]], maxBoundsViscosity:.8, attributionControl:true});
+  L.tileLayer(MAP_TILES, {subdomains:"abcd", maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'}).addTo(map);
+  const layer = L.layerGroup().addTo(map);
+  const home = () => map.fitBounds([[7,68],[36.5,97]], {padding:[10,10]});
   const showCard = () => {
     const it = sel && items().find(x => x.p.id === sel);
     chips.forEach(b => b.setAttribute("aria-pressed", "false"));
@@ -2201,98 +2222,39 @@ function mountGlobe(root, focus, focusId){
       card.innerHTML = `<img src="${coverFor(p)}" alt="" style="width:100%;height:88px;object-fit:cover;border-radius:10px"><b style="font-size:20px">${fmtPrice(p.price)}</b><span>${esc(p.title)}</span><span>${esc(p.locality)}, ${esc(p.city)}</span><a href="#property-${p.id}">View home →</a>`;
     } else {
       const n = liveProps().length;
-      card.innerHTML = `<b>India</b><span>${n} ${n===1?"home":"homes"} in ${Object.keys(CITY_GEO).length} cities</span><span class="gc-hint">Zoom in to see each home. Drag to move. Click the map, then scroll to zoom.</span>`;
+      card.innerHTML = `<b>India</b><span>${n} ${n===1?"home":"homes"} in ${Object.keys(CITY_GEO).length} cities</span><span class="gc-hint">Tap a number to open that city. Zoom in to see streets and each home.</span>`;
     }
   };
-  const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; if (!W) return; cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
-    S0 = Math.min(H*0.95/26, W*0.9/(29*KC)); if (first){ first = false; S = S0; if (focusId){ const it = items().find(x => x.p.id === focusId); if (it){ cLon = it.g[0]; cLat = it.g[1]; S = 1800; } else if (focus && CITY_GEO[focus]){ cLon = CITY_GEO[focus][0]; cLat = CITY_GEO[focus][1]; S = 1800; } } showCard(); } dirty = true; };
-  new ResizeObserver(resize).observe(cv); resize();
-  new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) dirty = true; }).observe(cv);
-  const flyTo = (lon, lat, s, ms = 800) => { s = Math.max(S0*0.8, Math.min(MAXS, s)); if (reduce){ cLon = lon; cLat = lat; S = s; dirty = true; return; } anim = {t0: performance.now(), ms, a: [cLon, cLat, Math.log(S)], b: [lon, lat, Math.log(s)]}; };
-  const zoomAt = (mx, my, f) => { const lon = unx(mx), lat = uny(my); S = Math.max(S0*0.8, Math.min(MAXS, S*f)); cLon = lon - (mx - W/2)/(KC*S); cLat = lat + (my - H/2)/S; clampC(); dirty = true; };
-  const flyFit = mem => {
-    let a = 999, b = -999, c = 999, d = -999; mem.forEach(m => { a = Math.min(a, m.g[0]); b = Math.max(b, m.g[0]); c = Math.min(c, m.g[1]); d = Math.max(d, m.g[1]); });
-    const fit = Math.min(W*0.55/(((b-a)+0.04)*KC), H*0.5/((d-c)+0.04));
-    flyTo((a+b)/2, (c+d)/2, Math.max(fit, S*1.7));
-  };
-  chips.forEach(b => b.onclick = () => { const g = CITY_GEO[b.dataset.city]; sel = null; showCard(); chips.forEach(x => x.setAttribute("aria-pressed", x === b)); flyTo(g[0], g[1], 1800); });
-  root.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const z = b.dataset.z; if (z === "home") { sel = null; showCard(); flyTo(80.2, 22.3, S0); } else flyTo(cLon, cLat, S*(z === "in" ? 2 : 0.5), 450); });
-  // pointer: drag to move, two fingers to pinch, click a pin
-  const ptrs = new Map(); let moved = 0, pd = 0;
-  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); active = true; anim = null; moved = 0; chips.forEach(b => b.setAttribute("aria-pressed", "false"));
-    if (ptrs.size === 2){ const [p1, p2] = [...ptrs.values()]; pd = Math.hypot(p1[0]-p2[0], p1[1]-p2[1]); } else cv.classList.add("drag"); });
-  cv.addEventListener("pointermove", e => { if (!ptrs.has(e.pointerId)) return;
-    const o = ptrs.get(e.pointerId), dx = e.clientX - o[0], dy = e.clientY - o[1]; ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
-    if (ptrs.size === 2){ const [p1, p2] = [...ptrs.values()], nd = Math.hypot(p1[0]-p2[0], p1[1]-p2[1]), r = cv.getBoundingClientRect(); if (pd) zoomAt((p1[0]+p2[0])/2 - r.left, (p1[1]+p2[1])/2 - r.top, nd/pd); pd = nd; }
-    else if (e.pointerType !== "touch"){ cLon -= dx/(KC*S); cLat += dy/S; clampC(); dirty = true; } });
-  const up = e => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (!ptrs.size) cv.classList.remove("drag");
-    if (moved < 6 && e.type === "pointerup"){ const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-      const h = hits.find(k => mx >= k.x0 && mx <= k.x1 && my >= k.y0 && my <= k.y1);
-      if (h && h.type === "p"){ sel = h.p.id; showCard(); dirty = true; }
-      else if (h && h.type === "c") flyFit(h.mem); } };
-  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  cv.addEventListener("dblclick", e => { const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); });
-  cv.addEventListener("wheel", e => { if (!active && !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY*(e.ctrlKey ? 0.01 : 0.0016))); }, {passive:false});
-  root.addEventListener("pointerleave", () => { active = false; });
-  cv.addEventListener("keydown", e => { const k = e.key; if (k === "+" || k === "=") zoomAt(W/2, H/2, 1.5); else if (k === "-") zoomAt(W/2, H/2, 1/1.5); else if (k === "ArrowLeft") cLon -= 40/(KC*S); else if (k === "ArrowRight") cLon += 40/(KC*S); else if (k === "ArrowUp") cLat += 40/S; else if (k === "ArrowDown") cLat -= 40/S; else return; e.preventDefault(); clampC(); dirty = true; });
-
-  function draw(){
-    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
-    // dotted map: the dots get finer as you zoom in
-    const j = Math.floor(Math.log2(0.5*S/7)), d = 0.5*Math.pow(2, -j);
-    const gx0 = Math.floor(unx(0)*KC/d) - 1, gx1 = Math.ceil(unx(W)*KC/d) + 1, gy0 = Math.floor(uny(H)/d) - 1, gy1 = Math.ceil(uny(0)/d) + 1;
-    const sz = Math.max(1.5, Math.min(3.4, d*S*0.3));
-    ctx.fillStyle = "rgb(227,197,144)";
-    for (let gy = gy0; gy <= gy1; gy++){
-      const lat = gy*d, y = sy(lat), off = (gy & 1) ? d/2 : 0;
-      for (let gx = gx0; gx <= gx1; gx++){
-        const lon = (gx*d + off)/KC, inside = inIndia(lon, lat);
-        ctx.globalAlpha = inside ? 0.9 : 0.07; const s2 = inside ? sz : 1.2;
-        ctx.fillRect(sx(lon) - s2/2, y - s2/2, s2, s2);
-      }
+  const draw = () => {
+    layer.clearLayers();
+    const its = items(), z = map.getZoom();
+    if (z < 11){
+      Object.keys(CITY_GEO).forEach(c => {
+        const n = its.filter(x => x.p.city === c).length; if (!n) return;
+        const g = CITY_GEO[c], m = L.marker([g[1], g[0]], {icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="gcity" role="button" aria-label="${esc(c)}: ${n} ${n===1?"home":"homes"}"><b>${n}</b><span>${esc(c)}</span></div>`}), keyboard:true});
+        m.on("click", () => { sel = null; showCard(); map.flyTo([g[1], g[0]], 12, {duration:.9}); });
+        m.addTo(layer);
+      });
+    } else {
+      its.forEach(({p, g}) => {
+        const m = L.marker([g[1], g[0]], {icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="ghome${p.id === sel ? " on" : ""}" role="button" aria-label="${esc(p.title)}, ${fmtPrice(p.price)}">${fmtPrice(p.price)}</div>`}), keyboard:true, zIndexOffset:p.id === sel ? 1000 : 0});
+        m.on("click", () => { sel = p.id; showCard(); draw(); });
+        m.addTo(layer);
+      });
     }
-    ctx.globalAlpha = 1;
-    // homes: grouped into numbered bubbles when close together, single price tags when zoomed in
-    hits = [];
-    const pts = items().map(it => ({...it, x: sx(it.g[0]), y: sy(it.g[1])})).filter(q => q.x > -60 && q.x < W+60 && q.y > -60 && q.y < H+60);
-    const used = new Set(), groups = [];
-    pts.forEach(q => { if (used.has(q)) return; const g = [q]; used.add(q); pts.forEach(o => { if (!used.has(o) && Math.hypot(o.x-q.x, o.y-q.y) < 38){ used.add(o); g.push(o); } }); groups.push(g); });
-    ctx.textBaseline = "alphabetic";
-    groups.forEach(g => {
-      const x = g.reduce((a, q) => a + q.x, 0)/g.length, y = g.reduce((a, q) => a + q.y, 0)/g.length;
-      if (g.length > 1){
-        const r = 15 + Math.min(8, g.length);
-        ctx.fillStyle = "rgba(227,197,144,.18)"; ctx.beginPath(); ctx.arc(x, y, r + 7, 0, 6.2832); ctx.fill();
-        const gr = ctx.createLinearGradient(x, y-r, x, y+r); gr.addColorStop(0, "#e3c590"); gr.addColorStop(1, "#a98147");
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-        ctx.fillStyle = "#1a1305"; ctx.font = "700 14px Figtree,sans-serif"; ctx.textAlign = "center"; ctx.fillText(g.length, x, y + 5);
-        const names = [...new Set(g.map(q => q.p.city))]; const lab = names.slice(0,2).join(", ") + (names.length > 2 ? "…" : "");
-        ctx.font = "500 12px Figtree,sans-serif"; ctx.fillStyle = "rgba(7,13,26,.8)"; ctx.fillText(lab, x+1, y + r + 17); ctx.fillStyle = "rgba(242,237,227,.95)"; ctx.fillText(lab, x, y + r + 16);
-        hits.push({type:"c", mem:g, x0:x-r-6, x1:x+r+6, y0:y-r-6, y1:y+r+6});
-      } else {
-        const p = g[0].p, on = p.id === sel, t = fmtPrice(p.price);
-        ctx.font = "600 12.5px Figtree,sans-serif"; const w = ctx.measureText(t).width + 18, h = 26, bx = x - w/2, by = y - h - 12;
-        ctx.fillStyle = "rgba(227,197,144,.22)"; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.2832); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(x-6, by+h-1); ctx.lineTo(x, y-3); ctx.lineTo(x+6, by+h-1); ctx.closePath(); ctx.fillStyle = on ? "#e3c590" : "rgba(10,17,32,.95)"; ctx.fill();
-        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 13); else ctx.rect(bx, by, w, h);
-        ctx.fillStyle = on ? "#e3c590" : "rgba(10,17,32,.95)"; ctx.fill(); ctx.strokeStyle = on ? "#fff3d6" : "rgba(227,197,144,.7)"; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.fillStyle = on ? "#1a1305" : "#f2ede3"; ctx.textAlign = "center"; ctx.fillText(t, x, by + 17);
-        ctx.fillStyle = on ? "#fff3d6" : "#e3c590"; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 6.2832); ctx.fill();
-        if (S > 600 || on){ ctx.font = "500 11.5px Figtree,sans-serif"; ctx.fillStyle = "rgba(7,13,26,.85)"; ctx.fillText(p.locality, x+1, y + 19); ctx.fillStyle = "rgba(242,237,227,.92)"; ctx.fillText(p.locality, x, y + 18); }
-        hits.push({type:"p", p, x0:bx-3, x1:bx+w+3, y0:by-3, y1:y+6});
-      }
-    });
-    ctx.textAlign = "start";
-  }
-  function frame(t){
-    if (!cv.isConnected) return;
-    requestAnimationFrame(frame);
-    if (!vis || !W) return;
-    if (anim){ let k = Math.min(1, (t - anim.t0)/anim.ms); k = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
-      cLon = anim.a[0] + (anim.b[0]-anim.a[0])*k; cLat = anim.a[1] + (anim.b[1]-anim.a[1])*k; S = Math.exp(anim.a[2] + (anim.b[2]-anim.a[2])*k); if (k >= 1) anim = null; dirty = true; }
-    if (dirty){ dirty = false; draw(); }
-  }
-  requestAnimationFrame(frame);
+  };
+  map.on("zoomend", draw);
+  // Scroll zooms only after you click the map, so the page can still scroll past it.
+  map.on("click focus", () => map.scrollWheelZoom.enable());
+  root.addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
+  const it0 = focusId && items().find(x => x.p.id === focusId);
+  if (it0) map.setView([it0.g[1], it0.g[0]], 15);
+  else if (focus && CITY_GEO[focus]) map.setView([CITY_GEO[focus][1], CITY_GEO[focus][0]], 12);
+  else home();
+  showCard(); draw();
+  chips.forEach(b => b.onclick = () => { const g = CITY_GEO[b.dataset.city]; sel = null; showCard(); chips.forEach(x => x.setAttribute("aria-pressed", x === b)); map.flyTo([g[1], g[0]], 12, {duration:.9}); });
+  root.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const z = b.dataset.z; if (z === "home"){ sel = null; showCard(); home(); } else if (z === "in") map.zoomIn(); else map.zoomOut(); });
+  new ResizeObserver(() => map.invalidateSize()).observe(root);
 }
 
 /* ================= Clutch-style deck of featured homes ================= */
