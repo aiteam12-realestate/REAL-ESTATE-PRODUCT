@@ -1226,6 +1226,7 @@ const TYPE_POOL = {
   "Independent House": ["photos/shared/house-1.jpg"]
 };
 function imageFor(p, kind){
+  if (SHARED_ROOMS[kind] && SHARED_ROOMS[kind].length) return pickBy(SHARED_ROOMS[kind], p);
   if (kind === "exterior"){
     const f = FILE_PHOTOS[p.id]; if (f && f.exterior) return f.exterior;
     const pool = TYPE_POOL[p.type]; if (pool && pool.length) return pool[((n => n + Math.floor(n / 2))(parseInt(String(p.id).replace(/\D/g,"")) || 0)) % pool.length];
@@ -1244,13 +1245,25 @@ function imageFor(p, kind){
    exterior.jpg, living.jpg, bedroom.jpg, kitchen.jpg, bathroom.jpg and 360.jpg (a 2:1 panorama). See photos/README.md. */
 const FILE_PHOTOS = {};
 const PHOTO_NAMES = [["exterior","Building"],["living","Living room"],["bedroom","Bedroom"],["kitchen","Kitchen"],["bathroom","Bathroom"]];
+const SHARED_ROOMS = {living:[], bedroom:[], kitchen:[], bath:[]}, SHARED_PANO = {living:[], bedroom:[], kitchen:[], bath:[]};
+const ROOM_FILE = {living:"living", bedroom:"bedroom", kitchen:"kitchen", bath:"bathroom"};
+const pickBy = (list, p) => { const n = parseInt(String(p.id).replace(/\D/g,"")) || 0; return list[(n + Math.floor(n/2)) % list.length]; };
+let reTimer = null; const reRoute = () => { clearTimeout(reTimer); reTimer = setTimeout(route, 500); };
+const tryImg = (url, ok) => { const im = new Image(); im.onload = () => { if (im.naturalWidth > 10) ok(im); }; im.src = url; };
+const probedHomes = new Set();
+function probeHome(p){
+  if (!p || probedHomes.has(p.id)) return; probedHomes.add(p.id);
+  const base = "photos/" + p.id + "/", slot = () => (FILE_PHOTOS[p.id] = FILE_PHOTOS[p.id] || {});
+  PHOTO_NAMES.slice(1).forEach(([n]) => tryImg(base + n + ".jpg", () => { slot()[n] = base + n + ".jpg"; reRoute(); }));
+  tryImg(base + "360.jpg", im => { slot().pano = im; reRoute(); });
+}
 function probePhotos(){
-  let t = null; const again = () => { clearTimeout(t); t = setTimeout(route, 400); };
-  const tryImg = (url, ok) => { const im = new Image(); im.onload = () => { if (im.naturalWidth > 10) ok(im); }; im.src = url; };
-  SAMPLE.forEach(p => { const base = "photos/" + p.id + "/", slot = () => (FILE_PHOTOS[p.id] = FILE_PHOTOS[p.id] || {});
-    PHOTO_NAMES.forEach(([n]) => tryImg(base + n + ".jpg", () => { slot()[n] = base + n + ".jpg"; again(); }));
-    tryImg(base + "360.jpg", im => { slot().pano = im; again(); });
-  });
+  SAMPLE.forEach(p => { const f = "photos/" + p.id + "/exterior.jpg"; tryImg(f, () => { (FILE_PHOTOS[p.id] = FILE_PHOTOS[p.id] || {}).exterior = f; reRoute(); }); });
+  // Shared interiors: photos/shared/living-1.jpg ... living-4.jpg (and bedroom, kitchen, bathroom), and 360-living-1.jpg ... for tours.
+  Object.keys(ROOM_FILE).forEach(k => { for (let i = 1; i <= 4; i++){
+    tryImg("photos/shared/" + ROOM_FILE[k] + "-" + i + ".jpg", () => { SHARED_ROOMS[k].push("photos/shared/" + ROOM_FILE[k] + "-" + i + ".jpg"); reRoute(); });
+    tryImg("photos/shared/360-" + ROOM_FILE[k] + "-" + i + ".jpg", im => { SHARED_PANO[k].push(im); reRoute(); });
+  } });
 }
 function photoForRoom(p, roomName){
   const f0 = FILE_PHOTOS[p.id], t0 = roomType(roomName), n0 = t0 === "bath" ? "bathroom" : t0;
@@ -1358,6 +1371,7 @@ function drawPano(c,W,H,type,pal){
 const panoCache = new Map();
 function panoFor(p, roomName){
   const f = FILE_PHOTOS[p.id]; if (f && f.pano) return f.pano;
+  const sp = SHARED_PANO[roomType(roomName)]; if (sp && sp.length) return pickBy(sp, p);
   const t = roomType(roomName), k = p.id+"|"+t+"|"+p.pal;
   if (!panoCache.has(k)){ const cv = document.createElement("canvas"); cv.width = 2400; cv.height = 760; const cc = cv.getContext("2d"); drawPano(cc,2400,760,t,PALETTES[p.pal ?? 0]); tint(cc,2400,760); panoCache.set(k,cv); }
   return panoCache.get(k);
@@ -1538,7 +1552,7 @@ document.addEventListener("change", e => {
 
 /* ---------- Property page ---------- */
 function renderProperty(app, id){
-  const p = getProp(id);
+  const p = getProp(id); probeHome(p);
   if (!p && cloud.on && !cloud.loaded){ app.innerHTML = `<div class="empty" style="margin:40px 0"><h3>Loading this home…</h3></div>`; return; }
   if (!p){ app.innerHTML = `<div class="empty" style="margin:40px 0"><h3>This listing isn't available</h3><p class="muted" style="margin:8px 0 14px">It may have been removed, or it was added in another browser.</p><a class="btn primary" href="#browse">Back to all homes</a></div>`; return; }
   const plan = planFor(p), gal = galleryFor(p);

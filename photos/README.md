@@ -22,3 +22,17 @@ Keep each file under about 500 KB so pages load fast (1600 px wide is plenty; 40
 Only use pictures you are allowed to use: your own photos, the owner's photos with permission, or images you generated yourself. Do not copy from property portals or stock sites with watermarks.
 
 `PROMPTS.md` has a ready-made prompt for each of the 38 sample homes if you use an image generator.
+
+## Inside pictures shared by all homes
+
+You don't need pictures for every home. Put a few in `photos/shared/` and every home without its own picture uses them:
+
+| Files | Used for |
+|---|---|
+| `living-1.jpg` to `living-4.jpg` | Living rooms |
+| `bedroom-1.jpg` to `bedroom-4.jpg` | Bedrooms |
+| `kitchen-1.jpg` to `kitchen-4.jpg` | Kitchens |
+| `bathroom-1.jpg` to `bathroom-4.jpg` | Bathrooms |
+| `360-living-1.jpg` (and `360-bedroom-1.jpg`, `360-kitchen-1.jpg`, `360-bathroom-1.jpg`) | The 360° tour of that room. Wide 2:1 panorama |
+
+Start with 1 or 2 of each. Homes are spread across the ones you add. A file in a home's own folder (`photos/7/living.jpg`) always wins.
