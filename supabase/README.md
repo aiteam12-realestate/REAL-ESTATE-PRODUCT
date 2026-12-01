@@ -21,3 +21,5 @@ Owner listings: a signed-in Owner account publishes to the database and photos g
 
 More sample homes: run `seed-more.sql` once after `seed.sql` (30 homes, ids 9 to 38, across 12 cities).
 Without it the site still shows them, but visit requests on those homes stay in the browser only.
+
+Star ratings: run `ratings.sql` once so signed-in people's ratings are saved to the database. The 38 sample homes show demo ratings, labelled as samples on each home's page.

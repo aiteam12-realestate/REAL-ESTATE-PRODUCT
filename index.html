@@ -712,6 +712,21 @@ html.js-rv .rv.in{opacity:1;transform:none}
 .searchbar{margin-top:20px;grid-template-columns:1.3fr 1fr 1fr 1fr 1fr auto}
 @media (max-width:900px){.searchbar{grid-template-columns:1fr 1fr;margin-top:16px}}
 @media (max-width:520px){.searchbar{grid-template-columns:1fr}}
+
+/* ---- Star ratings ---- */
+.stars{--v:4;display:inline-block;font-size:17px;letter-spacing:2px;line-height:1;background:linear-gradient(90deg,#e3c590 calc(var(--v)/5*100%),rgba(255,255,255,.22) 0);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;vertical-align:-1px}
+.rating{display:inline-flex;align-items:center;gap:7px;font-size:14px}
+.rating b{color:#f2ede3;font-size:15px}
+.rate-box{margin-top:12px;display:grid;gap:8px}
+.rate-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rate-top .stars{font-size:22px}
+.rate-me{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.rate-pick{display:inline-flex;gap:2px}
+.rate-pick button{border:0;background:transparent;color:rgba(255,255,255,.28);font-size:30px;line-height:1;cursor:pointer;padding:2px 3px;min-width:40px;min-height:40px;transition:transform .15s,color .15s}
+.rate-pick button.on{color:#e3c590}
+.rate-pick:hover button{color:#e3c590}
+.rate-pick button:hover~button{color:rgba(255,255,255,.28)}
+.rate-pick button:hover{transform:scale(1.15)}
 </style>
 </head>
 <body>
@@ -762,6 +777,21 @@ function emi(P, ratePct, years){
 const DEFAULT_LOAN = {down:20, rate:8.5, years:20};
 const defaultEmi = p => emi(p.price*(1-DEFAULT_LOAN.down/100), DEFAULT_LOAN.rate, DEFAULT_LOAN.years);
 const ppsf = p => p.price / p.sqft;
+/* ---------- Star ratings ----------
+   The 38 sample homes carry demo ratings (clearly labelled as samples). Signed-in people can add their own rating,
+   which is mixed into the average. Homes added by owners start with no ratings. */
+function sampleRating(p){
+  if (!/^\d+$/.test(String(p.id))) return {sum:0, n:0};
+  let h = 0; for (const ch of String(p.id)) h = (h*31 + ch.charCodeAt(0) + 7) >>> 0;
+  const n = 6 + (h % 43), avg = 4.0 + ((h >>> 5) % 10) / 10;
+  return {sum: Math.round(avg*n*10)/10, n};
+}
+function ratingOf(p){
+  const b = sampleRating(p), mine = state.ratings[p.id] || 0, n = b.n + (mine ? 1 : 0), sum = b.sum + mine;
+  return {avg: n ? sum/n : 0, n, mine, sample: b.n > 0};
+}
+const starsHtml = v => `<span class="stars" style="--v:${v.toFixed(2)}" role="img" aria-label="${v.toFixed(1)} out of 5 stars">★★★★★</span>`;
+const ratingLine = p => { const r = ratingOf(p); return r.n ? `<span class="rating">${starsHtml(r.avg)}<b class="num">${r.avg.toFixed(1)}</b><span class="muted">(${r.n})</span></span>` : `<span class="rating muted">No ratings yet</span>`; };
 /* Vastu fit from the main entrance direction. A simple guide, not a vastu consultant's report.
    High: North, East, North-East. Medium: North-West, South-East, West. Low: South, South-West. */
 const VASTU = {"North":"High","East":"High","North-East":"High","North-West":"Medium","South-East":"Medium","West":"Medium","South":"Low","South-West":"Low"};
@@ -860,6 +890,7 @@ const state = {
   favs: saved?.favs || [],
   user: saved?.user || null,
   hidden: saved?.hidden || [],
+  ratings: saved?.ratings || {},
   reports: saved?.reports || [],
   geo: saved?.geo || {},
   cloudProps: [],
@@ -869,7 +900,7 @@ const state = {
   lastBooking: null
 };
 function persist(){
-  try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs,user:state.user,hidden:state.hidden,reports:state.reports,geo:state.geo})); return true; }
+  try { localStorage.setItem(KEY, JSON.stringify({userProps:state.userProps,bookings:state.bookings,compare:state.compare,favs:state.favs,user:state.user,hidden:state.hidden,ratings:state.ratings,reports:state.reports,geo:state.geo})); return true; }
   catch(e){ return false; }
 }
 const allProps = () => SAMPLE.concat(state.cloudProps || [], state.userProps);
@@ -1516,6 +1547,7 @@ function filtered(){
   if (s==="low") list.sort((a,b)=>a.price-b.price);
   else if (s==="high") list.sort((a,b)=>b.price-a.price);
   else if (s==="ppsf") list.sort((a,b)=>ppsf(a)-ppsf(b));
+  else if (s==="rating") list.sort((a,b)=>ratingOf(b).avg-ratingOf(a).avg || ratingOf(b).n-ratingOf(a).n);
   else if (s==="size") list.sort((a,b)=>b.sqft-a.sqft);
   else list.sort((a,b)=>(b.created||0)-(a.created||0));
   return list;
@@ -1526,6 +1558,7 @@ function cardHtml(p){
     <div class="card-body">
       <h3><a href="#property-${p.id}">${esc(p.title)}</a></h3>
       <p class="loc-line">${ICON.pin}${esc(p.locality)}, ${esc(p.city)}</p>
+      <div style="margin:2px 0 4px">${ratingLine(p)}</div>
       <div class="stats-row"><div>${ICON.bed}<span class="num">${p.bhk}</span><small>Beds</small></div><div>${ICON.bath}<span class="num">${bathsOf(p)}</span><small>Baths</small></div><div>${ICON.area}<span class="num">${p.sqft.toLocaleString("en-IN")}</span><small>Sq Ft</small></div></div>
       <div class="price-row"><span class="price num">${fmtPrice(p.price)}</span><span class="ppsf num">${inr(ppsf(p))}/sq ft</span></div>
     </div>
@@ -1555,7 +1588,7 @@ function renderBrowse(app){
   </div>
   <div class="filter-extra" id="extra">
     <div class="field"><span class="lbl" id="bhk-l">Bedrooms</span><div class="chips" role="group" aria-labelledby="bhk-l">${[["","Any"],["1","1 BHK"],["2","2 BHK"],["3","3 BHK"],["4","4+ BHK"]].map(([v,l])=>`<button type="button" class="chip" data-bhk="${v}" aria-pressed="${f.bhk===v}">${l}</button>`).join("")}</div></div>
-    <div class="right"><div class="field"><label for="f-sort">Sort by</label><select class="input" id="f-sort">${[["new","Newest first"],["low","Price: low to high"],["high","Price: high to low"],["ppsf","Price per sq ft"],["size","Largest first"]].map(([v,l])=>`<option value="${v}" ${f.sort===v?"selected":""}>${l}</option>`).join("")}</select></div><button type="button" class="btn ghost" id="f-reset">Clear filters</button></div>
+    <div class="right"><div class="field"><label for="f-sort">Sort by</label><select class="input" id="f-sort">${[["new","Newest first"],["low","Price: low to high"],["high","Price: high to low"],["ppsf","Price per sq ft"],["size","Largest first"],["rating","Top rated"]].map(([v,l])=>`<option value="${v}" ${f.sort===v?"selected":""}>${l}</option>`).join("")}</select></div><button type="button" class="btn ghost" id="f-reset">Clear filters</button></div>
   </div>
   <div class="results-head"><span class="muted" id="count"></span></div>
   <div class="grid" id="grid"></div>
@@ -1602,7 +1635,8 @@ function renderProperty(app, id){
   app.innerHTML = `
   <a class="crumb" href="#browse">← All homes</a>
   <div class="p-head">
-    <div><span class="eyebrow">${esc(p.type)} · For sale</span><h1 style="margin-top:10px">${esc(p.title)}</h1><p class="loc">${esc(p.locality)}, ${esc(p.city)} · ${p.bhk} BHK · <span class="num">${p.sqft.toLocaleString("en-IN")}</span> sq ft</p></div>
+    <div><span class="eyebrow">${esc(p.type)} · For sale</span><h1 style="margin-top:10px">${esc(p.title)}</h1><p class="loc">${esc(p.locality)}, ${esc(p.city)} · ${p.bhk} BHK · <span class="num">${p.sqft.toLocaleString("en-IN")}</span> sq ft</p>
+      <div class="rate-box" id="rateBox"></div></div>
     <div class="p-price"><div class="price num">${fmtPrice(p.price)}</div><div class="ppsf num">${inr(ppsf(p))} per sq ft</div>
       <div class="p-actions"><button class="btn" type="button" id="p-wish" aria-pressed="${state.favs.includes(p.id)}">${state.favs.includes(p.id)?"♥ In wishlist":"♡ Add to wishlist"}</button><button class="btn" type="button" id="p-cmp">${inCmp?"✓ In compare":"+ Add to compare"}</button><button class="btn cta" type="button" data-jump="visit">Book a visit</button></div></div>
   </div>
@@ -1728,6 +1762,16 @@ function renderProperty(app, id){
 
   // Jump links
   app.addEventListener("click", e => { const j = e.target.closest("[data-jump]"); if (j) document.getElementById(j.dataset.jump).scrollIntoView({behavior:"smooth"}); });
+  const drawRate = () => {
+    const r = ratingOf(p), box = $("#rateBox"); if (!box) return;
+    box.innerHTML = `<div class="rate-top">${ratingLine(p)}${r.sample ? `<small class="muted">Sample ratings in this demo</small>` : ""}</div>
+      <div class="rate-me"><span class="muted">${r.mine ? "Your rating" : "Rate this home"}</span><span class="rate-pick" role="radiogroup" aria-label="Your rating">${[1,2,3,4,5].map(i => `<button type="button" role="radio" aria-checked="${r.mine===i}" data-star="${i}" class="${i<=r.mine?"on":""}" aria-label="${i} star${i>1?"s":""}">★</button>`).join("")}</span>${r.mine ? `<button type="button" class="btn small ghost" data-star="0">Clear</button>` : ""}</div>`;
+  };
+  drawRate();
+  $("#rateBox").addEventListener("click", e => { const b = e.target.closest("[data-star]"); if (!b) return;
+    if (!state.user){ toast('Sign in to rate. <a href="#login">Sign in</a>'); return; }
+    const v = +b.dataset.star; if (v) state.ratings[p.id] = v; else delete state.ratings[p.id];
+    persist(); cloud.rate(p.id, v); drawRate(); toast(v ? "Thanks for rating this home." : "Your rating was removed."); });
   $("#p-wish").onclick = () => { const on = !state.favs.includes(p.id);
     state.favs = on ? state.favs.concat(p.id) : state.favs.filter(x => x !== p.id); persist(); cloud.fav(p.id, on);
     $("#p-wish").setAttribute("aria-pressed", on); $("#p-wish").textContent = on ? "♥ In wishlist" : "♡ Add to wishlist";
@@ -2241,7 +2285,7 @@ const cloud = {
     }
     return false;   // email confirmation is switched on in Supabase
   },
-  signOut(){ this.saveSession(null); state.user = null; state.favs = []; persist(); },
+  signOut(){ this.saveSession(null); state.user = null; state.favs = []; state.ratings = {}; persist(); },
   async req(method, path, body, prefer){
     if (!this.on) return null;
     try {
@@ -2258,6 +2302,12 @@ const cloud = {
     if (!this.on || !this.session || !this.isDb(b.propId)) return;   // the database only accepts requests from signed-in buyers
     const rows = await this.req("POST","visit_requests",{property_id:this.uid(b.propId),buyer_id:this.session?this.session.user.id:null,buyer_name:b.name,buyer_phone:b.phone,visit_date:b.date,visit_time:b.time,mode:b.mode==="Video call"?"video_call":"in_person",note:b.note||null,status:"requested"},"return=representation");
     if (rows && rows[0]){ b.cloudId = rows[0].id; persist(); }
+  },
+  rate(propId, v){
+    if (!this.on || !this.session || !this.isSample(propId)) return;
+    const uid = this.session.user.id, pid = this.uid(propId);
+    if (v) this.req("POST","ratings?on_conflict=user_id,property_id",{user_id:uid,property_id:pid,stars:v},"resolution=merge-duplicates");
+    else this.req("DELETE","ratings?user_id=eq."+uid+"&property_id=eq."+pid);
   },
   fav(propId, on){
     if (!this.on || !this.session || !this.isDb(propId)) return;
@@ -2310,6 +2360,8 @@ const cloud = {
     if (this.session){
       const f = await this.req("GET","favourites?select=property_id&user_id=eq."+this.session.user.id);
       if (f) state.favs = f.map(x => this.rid(x.property_id));
+      const rt = await this.req("GET","ratings?select=property_id,stars&user_id=eq."+this.session.user.id);
+      if (rt){ state.ratings = {}; rt.forEach(x => { state.ratings[this.rid(x.property_id)] = x.stars; }); }
     }
     if (v){
       v.forEach(x => { if (state.bookings.some(b => b.cloudId === x.id)) return;
