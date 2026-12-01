@@ -2206,8 +2206,10 @@ function globeHtml(){
   <div class="map-ctrl zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="home" aria-label="Show all of India" style="font-size:16px">⌂</button></div>
   <div class="globe-chips">${Object.keys(CITY_GEO).map(c => `<button type="button" data-city="${c}" aria-pressed="false">${c}</button>`).join("")}</div>`;
 }
-/* Map pictures: the standard OpenStreetMap tiles. They need no key and suit a demo. For heavy traffic, switch to a tile provider with a free plan and key. */
-const MAP_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+/* Map pictures: Esri World Street Map. Free to load with no key, and it works even when index.html is opened straight from a folder.
+   (OpenStreetMap's own tile servers refuse pages opened that way.) */
+const MAP_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+const MAP_CREDIT = 'Tiles © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, HERE, Garmin, © OpenStreetMap contributors';
 function mountGlobe(root, focus, focusId){
   if (!root) return;
   const el = root.querySelector(".gmap"), card = root.querySelector(".globe-card"), chips = [...root.querySelectorAll("[data-city]")];
@@ -2215,7 +2217,7 @@ function mountGlobe(root, focus, focusId){
   const items = () => liveProps().map(p => ({p, g: propGeo(p)})).filter(x => x.g);
   let sel = focusId || null;
   const map = L.map(el, {zoomControl:false, minZoom:4, maxZoom:18, scrollWheelZoom:false, worldCopyJump:false, maxBounds:[[-2,60],[42,105]], maxBoundsViscosity:.8, attributionControl:true});
-  L.tileLayer(MAP_TILES, {maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+  L.tileLayer(MAP_TILES, {maxZoom:19, attribution:MAP_CREDIT}).addTo(map);
   const layer = L.layerGroup().addTo(map);
   const home = () => map.fitBounds([[7,68],[36.5,97]], {padding:[10,10]});
   const showCard = () => {
