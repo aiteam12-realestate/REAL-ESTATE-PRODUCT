@@ -1060,7 +1060,104 @@ function glass(c,x,y,w,h,n){
   rect(c,x,y+h*0.58,w,2,"rgba(18,26,46,.5)");
   circ(c,x+w*0.22,y+h*0.42,h*0.07,"rgba(255,248,225,.9)"); circ(c,x+w*0.7,y+h*0.42,h*0.07,"rgba(255,248,225,.9)");
 }
+/* Modern villa at dusk: tall side panel, louvre screen, cantilevered floor with a glass balcony, palm, car. */
+function drawVillaModern(c,w,h,p){
+  const num = parseInt(String(p.id).replace(/\D/g,"")) || 3; let s = num*17+3; const rnd = () => (s = (s*9301+49297)%233280)/233280;
+  const tones = [["#86a596","#7fb0a2","#5d6f86"],["#a9a08f","#c2b59b","#6a6f7c"],["#8fa0ad","#9db7c4","#55657a"],["#a89684","#c9b08e","#5f6b62"]][num % 4];
+  const gy = h*.86, G = (x,y,ww,hh,a,b) => { const g = c.createLinearGradient(x,y,x,y+hh); g.addColorStop(0,a); g.addColorStop(1,b); c.fillStyle = g; c.fillRect(x,y,ww,hh); };
+  G(0,0,w,gy,"#8ea2b8","#f3d6ac");
+  const sun = c.createRadialGradient(w*.08,h*.5,5,w*.08,h*.5,w*.5); sun.addColorStop(0,"rgba(255,225,170,.75)"); sun.addColorStop(1,"rgba(255,225,170,0)"); c.fillStyle = sun; c.fillRect(0,0,w,gy);
+  // back volumes
+  rect(c,w*.62,h*.2,w*.36,gy-h*.2,tones[2]); rect(c,w*.9,h*.42,w*.1,gy-h*.42,"rgba(0,0,0,.14)");
+  rect(c,w*.27,h*.04,w*.44,h*.12,"#d9c6a5");
+  // tall side panel with grooves
+  rect(c,w*.09,h*.1,w*.16,gy-h*.1,tones[0]); rect(c,w*.09,h*.1,w*.16,h*.012,"rgba(255,255,255,.25)");
+  for (let i=1;i<8;i++) rect(c,w*.09,h*.1+i*h*.095,w*.16,2,"rgba(0,0,0,.2)"); rect(c,w*.112,h*.1,2,gy-h*.1,"rgba(0,0,0,.2)");
+  rect(c,w*.22,h*.07,w*.26,h*.1,tones[1]);
+  // louvre screen, warm light behind
+  G(w*.28,h*.17,w*.2,h*.3,"#c9955a","#e9c58c"); for (let i=0;i<13;i++) rect(c,w*.275,h*.172+i*h*.0235,w*.21,h*.011,"#e7ddc9");
+  rect(c,w*.275,h*.165,w*.21,h*.008,"#f3ecdd");
+  // upper cantilevered floor
+  rect(c,w*.47,h*.145,w*.33,h*.27,"#7c6c60");
+  G(w*.5,h*.19,w*.13,h*.2,"#5a3c33","#6e4c3f");
+  const dl = c.createRadialGradient(w*.565,h*.2,2,w*.565,h*.2,h*.2); dl.addColorStop(0,"rgba(255,214,150,.85)"); dl.addColorStop(1,"rgba(255,214,150,0)"); c.fillStyle = dl; c.fillRect(w*.47,h*.145,w*.2,h*.27);
+  G(w*.655,h*.2,w*.135,h*.2,"#f6dfb4","#cda26c"); for (let i=0;i<7;i++) rect(c,w*.66+i*w*.019,h*.2,2,h*.2,"rgba(160,120,70,.35)");
+  rect(c,w*.652,h*.195,w*.141,5,"#262a33"); rect(c,w*.652,h*.195,5,h*.21,"#262a33"); rect(c,w*.72,h*.195,4,h*.21,"#262a33"); rect(c,w*.789,h*.195,5,h*.21,"#262a33");
+  rect(c,w*.44,h*.075,w*.28,h*.036,"#2f3540"); rect(c,w*.46,h*.111,w*.25,h*.034,"#6b4a33"); for (let i=0;i<5;i++) circ(c,w*.5+i*w*.045,h*.128,3,"#ffe9bd");
+  // balcony slab, planter and glass
+  rect(c,w*.455,h*.4,w*.365,h*.072,"#948677"); rect(c,w*.455,h*.4,w*.365,4,"rgba(255,255,255,.3)"); rect(c,w*.455,h*.468,w*.365,5,"rgba(0,0,0,.3)");
+  for (let i=0;i<16;i++) circ(c,w*.52+rnd()*w*.24,h*.385+rnd()*h*.02,h*.014+rnd()*h*.012,i%3?"#3f7a45":"#5c9a55");
+  c.fillStyle = "rgba(196,228,236,.42)"; c.fillRect(w*.5,h*.33,w*.31,h*.072); rect(c,w*.5,h*.33,w*.31,3,"rgba(255,255,255,.85)"); rect(c,w*.807,h*.33,3,h*.072,"rgba(255,255,255,.7)");
+  // ground floor
+  rect(c,w*.3,h*.472,w*.52,gy-h*.472,"#6f6056"); rect(c,w*.3,h*.5,w*.075,gy-h*.5,"#7b5639"); for (let i=0;i<5;i++) rect(c,w*.3,h*.52+i*h*.065,w*.075,2,"rgba(0,0,0,.22)");
+  G(w*.385,h*.53,w*.05,h*.2,"#f3d9a8","#c99f66");
+  G(w*.535,h*.515,w*.075,gy-h*.515-h*.04,"#4a2b27","#3a211e");
+  const pl = c.createRadialGradient(w*.57,h*.53,2,w*.57,h*.53,h*.18); pl.addColorStop(0,"rgba(255,200,140,.7)"); pl.addColorStop(1,"rgba(255,200,140,0)"); c.fillStyle = pl; c.fillRect(w*.5,h*.5,w*.15,h*.3);
+  G(w*.625,h*.515,w*.2,gy-h*.515-h*.04,"#f8e2b8","#d2a56d"); for (let i=0;i<10;i++) rect(c,w*.63+i*w*.02,h*.515,2,gy-h*.555,"rgba(160,120,70,.3)");
+  [w*.622,w*.69,w*.757,w*.822].forEach(x => rect(c,x,h*.51,5,gy-h*.55,"#262a33")); rect(c,w*.622,h*.51,w*.205,5,"#262a33");
+  rect(c,w*.435,h*.472,w*.03,gy-h*.472,"#cdbfa6"); rect(c,w*.435,h*.472,w*.008,gy-h*.472,"rgba(255,255,255,.25)");
+  // chair and table on the porch
+  rect(c,w*.57,gy-h*.1,w*.035,h*.05,"#2b2523"); rect(c,w*.63,gy-h*.085,w*.06,4,"#2b2523"); rect(c,w*.658,gy-h*.085,3,h*.05,"#2b2523"); rect(c,w*.7,gy-h*.1,w*.03,h*.05,"#2b2523");
+  // porch and steps
+  rect(c,w*.44,gy-h*.045,w*.4,h*.022,"#d0c9bd"); rect(c,w*.425,gy-h*.023,w*.36,h*.023,"#b9b2a5"); rect(c,w*.425,gy-h*.023,w*.36,2,"rgba(255,255,255,.4)");
+  // garden
+  const bush = (x,y,r,fl) => { circ(c,x,y,r,"#2f6b36"); circ(c,x-r*.5,y+r*.15,r*.7,"#3b7d40"); circ(c,x+r*.55,y+r*.1,r*.75,"#276030"); if (fl) for (let i=0;i<9;i++) circ(c,x-r+rnd()*r*2,y-r*.5+rnd()*r,r*.11,"#c9323f"); };
+  for (let i=0;i<7;i++) bush(w*.72+i*w*.045,gy-h*.03-rnd()*h*.02,h*.05+rnd()*h*.025,i%2===0);
+  bush(w*.34,gy-h*.02,h*.045,true); bush(w*.4,gy-h*.015,h*.04,true); bush(w*.29,gy-h*.01,h*.035,false);
+  // palm
+  c.strokeStyle = "#6b5137"; c.lineWidth = w*.012; c.lineCap = "round"; c.beginPath(); c.moveTo(w*.365,gy-h*.02); c.quadraticCurveTo(w*.35,h*.62,w*.36,h*.46); c.stroke();
+  for (let i=0;i<11;i++){ const a = -Math.PI*.95 + i*(Math.PI*.9/10), L = h*(.2+rnd()*.05), ex = w*.36+Math.cos(a)*L*1.25, ey = h*.46+Math.sin(a)*L*.55+L*.42;
+    c.strokeStyle = i%2 ? "#3f8a44" : "#2f6d36"; c.lineWidth = h*.018; c.beginPath(); c.moveTo(w*.36,h*.46); c.quadraticCurveTo(w*.36+Math.cos(a)*L*.8,h*.46+Math.sin(a)*L*.75,ex,ey); c.stroke(); }
+  // pavement, driveway and road
+  rect(c,0,gy,w,h*.05,"#bdb8ad"); for (let i=0;i<26;i++) rect(c,i*w*.04,gy,1.5,h*.05,"rgba(0,0,0,.12)"); rect(c,0,gy+h*.05,w,h*.02,"#8d897f"); G(0,gy+h*.07,w,h-gy-h*.07,"#3c3f45","#2a2c31");
+  // car
+  const cx = w*.005, cy = gy-h*.012; c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(cx+w*.12,cy+h*.02,w*.13,h*.014,0,0,Math.PI*2); c.fill();
+  poly(c,[[cx,cy],[cx,cy-h*.055],[cx+w*.045,cy-h*.075],[cx+w*.085,cy-h*.125],[cx+w*.17,cy-h*.125],[cx+w*.215,cy-h*.08],[cx+w*.245,cy-h*.065],[cx+w*.25,cy]],"#8d949c");
+  poly(c,[[cx+w*.058,cy-h*.078],[cx+w*.09,cy-h*.115],[cx+w*.125,cy-h*.115],[cx+w*.125,cy-h*.078]],"#27303b"); poly(c,[[cx+w*.132,cy-h*.078],[cx+w*.132,cy-h*.115],[cx+w*.166,cy-h*.115],[cx+w*.2,cy-h*.078]],"#27303b");
+  rect(c,cx,cy-h*.05,w*.25,2,"rgba(255,255,255,.35)"); rrect(c,cx+w*.002,cy-h*.052,w*.02,h*.014,3,"#fff3cf");
+  [cx+w*.052,cx+w*.198].forEach(x => { circ(c,x,cy,h*.036,"#15171a"); circ(c,x,cy,h*.02,"#9aa1a8"); circ(c,x,cy,h*.007,"#3a3f45"); });
+  // overhanging branch
+  for (let i=0;i<14;i++) circ(c,rnd()*w*.07,rnd()*h*.09,h*.022,i%2?"#2f6b36":"#3f8a44");
+  const vg = c.createRadialGradient(w/2,h/2,h*.4,w/2,h/2,w*.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.25)"); c.fillStyle = vg; c.fillRect(0,0,w,h);
+}
+/* White cube house at sunset: black frames, centre recess with a glass balcony, pergola band, lit windows. */
+function drawCubeHouse(c,w,h,p){
+  const num = parseInt(String(p.id).replace(/\D/g,"")) || 3; let s = num*19+7; const rnd = () => (s = (s*9301+49297)%233280)/233280;
+  const wall = ["#f1eee8","#ebe6dc","#e9ecee"][num % 3], blk = "#1b1c20", gy = h*.885;
+  const G = (x,y,ww,hh,a,b) => { const g = c.createLinearGradient(x,y,x,y+hh); g.addColorStop(0,a); g.addColorStop(1,b); c.fillStyle = g; c.fillRect(x,y,ww,hh); };
+  G(0,0,w,gy,"#c5c9d4","#f6dcb4");
+  const sun = c.createRadialGradient(w*.95,h*.4,5,w*.95,h*.4,w*.45); sun.addColorStop(0,"rgba(255,196,110,.85)"); sun.addColorStop(1,"rgba(255,196,110,0)"); c.fillStyle = sun; c.fillRect(0,0,w,gy);
+  for (let i=0;i<30;i++) circ(c,rnd()*w*.13,h*.28+rnd()*h*.4,h*.05+rnd()*h*.03,i%2?"#2b4f33":"#35603c");
+  for (let i=0;i<24;i++) circ(c,w*.84+rnd()*w*.16,h*.36+rnd()*h*.12,h*.045,i%2?"#b89a3a":"#7c8b3a");
+  poly(c,[[w*.91,h*.31],[w,h*.225],[w,h*.31]],"#8a6a4f"); rect(c,w*.955,h*.31,w*.045,h*.2,"#efe9de");
+  // upper floor
+  rect(c,w*.145,h*.008,w*.645,h*.07,blk); rect(c,w*.1,h*.07,w*.73,h*.008,blk);
+  rect(c,w*.105,h*.078,w*.72,h*.39,wall); rect(c,w*.37,h*.078,w*.18,h*.39,blk);
+  const win = (x,y,ww,hh,lit) => { if (lit) G(x,y,ww,hh,"#fff0c9","#e9b968"); else { G(x,y,ww,hh,"#c3ccd6","#8e9cab"); c.fillStyle = "rgba(255,214,140,.35)"; c.fillRect(x,y+hh*.45,ww*.5,hh*.45); }
+    c.strokeStyle = blk; c.lineWidth = 6; c.strokeRect(x,y,ww,hh); rect(c,x+ww/2-2,y,4,hh,blk); rect(c,x-6,y+hh+3,ww+12,5,"rgba(0,0,0,.18)"); };
+  win(w*.165,h*.17,w*.145,h*.235,false); win(w*.61,h*.17,w*.145,h*.235,false);
+  G(w*.43,h*.26,w*.065,h*.13,"#aeb9c4","#d8dde2"); circ(c,w*.385,h*.235,3,"#ffd38a"); circ(c,w*.535,h*.235,3,"#ffd38a");
+  c.fillStyle = "rgba(200,228,238,.38)"; c.fillRect(w*.37,h*.335,w*.18,h*.11); rect(c,w*.37,h*.335,w*.18,3,"rgba(255,255,255,.8)"); rect(c,w*.365,h*.443,w*.19,h*.026,blk);
+  // pergola band
+  rect(c,0,h*.468,w,h*.012,blk); for (let i=0;i<46;i++){ const x = i*w*.023; poly(c,[[x,h*.48],[x+w*.006,h*.48],[x+w*.03,h*.545],[x+w*.024,h*.545]],"#2a2c31"); } rect(c,0,h*.545,w,h*.008,blk);
+  // ground floor
+  rect(c,w*.115,h*.553,w*.7,gy-h*.553,wall); rect(c,w*.378,h*.553,w*.168,gy-h*.553,blk); rect(c,w*.418,h*.6,w*.082,gy-h*.6,"#121316"); rect(c,w*.488,h*.74,3,h*.03,"#8a8f96");
+  win(w*.165,h*.59,w*.145,h*.16,true); win(w*.61,h*.59,w*.14,h*.25,true);
+  [w*.127,w*.34,w*.578,w*.79].forEach(x => { rect(c,x-3,h*.605,6,h*.035,blk); const g = c.createRadialGradient(x,h*.645,1,x,h*.645,h*.07); g.addColorStop(0,"rgba(255,205,130,.8)"); g.addColorStop(1,"rgba(255,205,130,0)"); c.fillStyle = g; c.fillRect(x-h*.07,h*.62,h*.14,h*.11); });
+  // side wall, hedge, bench, lantern
+  rect(c,0,h*.675,w*.105,gy-h*.675,"#eceae4"); rect(c,w*.105,h*.553,w*.008,gy-h*.553,blk);
+  rect(c,w*.855,h*.5,w*.145,gy-h*.5,"#2f5a36"); for (let i=0;i<220;i++) circ(c,w*.855+rnd()*w*.145,h*.5+rnd()*(gy-h*.5),3,i%2?"#3f7446":"#274c2d"); rect(c,w*.826,h*.6,w*.03,gy-h*.6,"#2a2420");
+  rect(c,w*.09,gy-h*.058,w*.265,h*.016,"#b47443"); rect(c,w*.095,gy-h*.042,w*.008,h*.042,"#8e5a33"); rect(c,w*.342,gy-h*.042,w*.008,h*.042,"#8e5a33");
+  rect(c,w*.312,gy-h*.105,w*.014,h*.047,"#15161a"); circ(c,w*.319,gy-h*.08,4,"#ffd38a");
+  // tiled forecourt
+  G(0,gy,w,h-gy,"#343941","#22252b"); for (let i=1;i<3;i++) rect(c,0,gy+i*(h-gy)/3,w,2,"rgba(255,255,255,.07)");
+  c.strokeStyle = "rgba(255,255,255,.07)"; c.lineWidth = 2; for (let i=-4;i<=14;i++){ c.beginPath(); c.moveTo(w*.5+(i-5)*w*.09,gy); c.lineTo(w*.5+(i-5)*w*.16,h); c.stroke(); }
+  rect(c,0,gy-3,w,4,"rgba(0,0,0,.35)");
+  const vg = c.createRadialGradient(w/2,h/2,h*.4,w/2,h/2,w*.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.22)"); c.fillStyle = vg; c.fillRect(0,0,w,h);
+}
 function drawExterior(c,w,h,p){
+  if (p.type === "Villa") return drawVillaModern(c,w,h,p);
+  if (p.type === "Independent House") return drawCubeHouse(c,w,h,p);
   const num = parseInt(String(p.id).replace(/\D/g,"")) || 5;
   let s = num*13+5; const rnd = () => (s = (s*9301+49297)%233280)/233280;
   const pal = PALETTES[p.pal ?? 0], gold = num % 2 === 1, hz = h*0.8;
