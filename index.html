@@ -673,6 +673,9 @@ html.js-rv .rv.in{opacity:1;transform:none}
 .ghome.on{background:var(--gold-grad);color:var(--accent-ink)}
 .ghome.on::after{background:#b48f56}
 .gmap-off{position:absolute;inset:0;display:grid;place-items:center;color:#31405b;padding:20px;text-align:center}
+.globe-wrap .globe-card{background:rgba(7,13,26,.94);border-color:rgba(201,164,106,.35)}
+.globe-wrap .globe-chips button{background:#0e1830;color:#f2ede3;border-color:rgba(201,164,106,.4)}
+.globe-wrap .globe-chips button[aria-pressed="true"]{background:var(--gold-grad);color:var(--accent-ink)}
 </style>
 </head>
 <body>
@@ -2203,8 +2206,8 @@ function globeHtml(){
   <div class="map-ctrl zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="home" aria-label="Show all of India" style="font-size:16px">⌂</button></div>
   <div class="globe-chips">${Object.keys(CITY_GEO).map(c => `<button type="button" data-city="${c}" aria-pressed="false">${c}</button>`).join("")}</div>`;
 }
-/* Style of the map tiles (OpenStreetMap data, drawn by CARTO). Swap "rastertiles/voyager" for "dark_all" for a dark map. */
-const MAP_TILES = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+/* Map pictures: the standard OpenStreetMap tiles. They need no key and suit a demo. For heavy traffic, switch to a tile provider with a free plan and key. */
+const MAP_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 function mountGlobe(root, focus, focusId){
   if (!root) return;
   const el = root.querySelector(".gmap"), card = root.querySelector(".globe-card"), chips = [...root.querySelectorAll("[data-city]")];
@@ -2212,7 +2215,7 @@ function mountGlobe(root, focus, focusId){
   const items = () => liveProps().map(p => ({p, g: propGeo(p)})).filter(x => x.g);
   let sel = focusId || null;
   const map = L.map(el, {zoomControl:false, minZoom:4, maxZoom:18, scrollWheelZoom:false, worldCopyJump:false, maxBounds:[[-2,60],[42,105]], maxBoundsViscosity:.8, attributionControl:true});
-  L.tileLayer(MAP_TILES, {subdomains:"abcd", maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'}).addTo(map);
+  L.tileLayer(MAP_TILES, {maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
   const layer = L.layerGroup().addTo(map);
   const home = () => map.fitBounds([[7,68],[36.5,97]], {padding:[10,10]});
   const showCard = () => {
@@ -2229,10 +2232,18 @@ function mountGlobe(root, focus, focusId){
     layer.clearLayers();
     const its = items(), z = map.getZoom();
     if (z < 11){
-      Object.keys(CITY_GEO).forEach(c => {
-        const n = its.filter(x => x.p.city === c).length; if (!n) return;
-        const g = CITY_GEO[c], m = L.marker([g[1], g[0]], {icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="gcity" role="button" aria-label="${esc(c)}: ${n} ${n===1?"home":"homes"}"><b>${n}</b><span>${esc(c)}</span></div>`}), keyboard:true});
-        m.on("click", () => { sel = null; showCard(); map.flyTo([g[1], g[0]], 12, {duration:.9}); });
+      // Merge cities that would overlap on screen into one badge ("Mumbai, Pune").
+      const cs = Object.keys(CITY_GEO).map(c => ({c, n: its.filter(x => x.p.city === c).length, g: CITY_GEO[c]})).filter(x => x.n);
+      const groups = [];
+      cs.forEach(x => { const pt = map.latLngToContainerPoint([x.g[1], x.g[0]]);
+        const hit = groups.find(k => Math.hypot(k.pt.x - pt.x, k.pt.y - pt.y) < 90);
+        if (hit){ hit.m.push(x); hit.n += x.n; } else groups.push({pt, m:[x], n:x.n}); });
+      groups.forEach(k => {
+        const names = k.m.map(x => x.c).join(", "), lat = k.m.reduce((a, x) => a + x.g[1], 0) / k.m.length, lon = k.m.reduce((a, x) => a + x.g[0], 0) / k.m.length;
+        const m = L.marker([lat, lon], {icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="gcity" role="button" aria-label="${esc(names)}: ${k.n} ${k.n===1?"home":"homes"}"><b>${k.n}</b><span>${esc(names)}</span></div>`}), keyboard:true});
+        m.on("click", () => { sel = null; showCard();
+          if (k.m.length === 1) map.flyTo([k.m[0].g[1], k.m[0].g[0]], 12, {duration:.9});
+          else map.flyToBounds(L.latLngBounds(k.m.map(x => [x.g[1], x.g[0]])), {padding:[80,80], maxZoom:9, duration:.9}); });
         m.addTo(layer);
       });
     } else {
