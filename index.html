@@ -751,6 +751,20 @@ html,body{overflow-x:clip}
   .lh-nav{margin-left:0}
 }
 #homeGlobe{border-color:transparent;box-shadow:0 40px 90px -30px rgba(0,0,0,.55)}
+
+/* ---- Dark map that melts into the site ---- */
+.globe-wrap{background:transparent}
+.globe-wrap .gmap.leaflet-container{background:#0b1322}
+.globe-wrap .gmap::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:rgba(18,38,78,.5);mix-blend-mode:color}
+.gcity span{color:#f2ede3;text-shadow:0 0 4px #070d1a,0 0 8px #070d1a,0 1px 2px #070d1a}
+.ghome{box-shadow:0 8px 20px rgba(0,0,0,.55)}
+.globe-wrap .leaflet-control-attribution{background:rgba(7,13,26,.6);color:#8d97ac}
+.globe-wrap .leaflet-control-attribution a{color:#c9a46a}
+#homeGlobe{border:0;border-radius:0;box-shadow:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);--gut:max(20px,calc(50vw - 570px))}
+#homeGlobe .gmap{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-composite:intersect}
+#homeGlobe .globe-card{left:var(--gut)}
+#homeGlobe .map-ctrl.zoom{right:var(--gut)}
+#homeGlobe .globe-chips{left:var(--gut);right:var(--gut)}
 </style>
 </head>
 <body>
@@ -2551,7 +2565,8 @@ function globeHtml(){
 }
 /* Map pictures: Esri World Street Map. Free to load with no key, and it works even when index.html is opened straight from a folder.
    (OpenStreetMap's own tile servers refuse pages opened that way.) */
-const MAP_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+const MAP_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+const MAP_LABELS = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
 const MAP_CREDIT = 'Tiles © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, HERE, Garmin, © OpenStreetMap contributors';
 function mountGlobe(root, focus, focusId){
   if (!root) return;
@@ -2560,7 +2575,8 @@ function mountGlobe(root, focus, focusId){
   const items = () => liveProps().map(p => ({p, g: propGeo(p)})).filter(x => x.g);
   let sel = focusId || null;
   const map = L.map(el, {zoomControl:false, minZoom:4, maxZoom:18, scrollWheelZoom:false, worldCopyJump:false, maxBounds:[[-2,60],[42,105]], maxBoundsViscosity:.8, attributionControl:true});
-  L.tileLayer(MAP_TILES, {maxZoom:19, attribution:MAP_CREDIT}).addTo(map);
+  L.tileLayer(MAP_TILES, {maxZoom:18, maxNativeZoom:16, attribution:MAP_CREDIT}).addTo(map);
+  L.tileLayer(MAP_LABELS, {maxZoom:18, maxNativeZoom:16}).addTo(map);
   const layer = L.layerGroup().addTo(map);
   const home = () => map.fitBounds([[7,68],[36.5,97]], {padding:[10,10]});
   const showCard = () => {
