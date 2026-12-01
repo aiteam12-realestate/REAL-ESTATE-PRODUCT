@@ -26,7 +26,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Luxury theme: midnight navy, champagne gold, thin serif headlines, glass panels. */
 :root{
@@ -949,6 +949,13 @@ table.tbl th{color:var(--muted)}
 .top #authBox .btn:hover{background:var(--ink);color:var(--bg);filter:none;transform:none;box-shadow:none}
 .mmenu-btn{border-radius:0;background:transparent;border-color:var(--ink)}
 @media (max-width:900px){.brand .word b{font-size:21px;letter-spacing:.28em}.brand .word small{display:none}}
+
+/* ---- New fonts: Marcellus (refined Roman capitals for headings) + Jost (clean geometric text) ---- */
+:root{--font-display:"Marcellus","Cormorant Garamond",Georgia,serif;--font-body:"Jost","Helvetica Neue",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{font-size:16.5px;letter-spacing:.005em}
+.brand .word b,.dback h3,.dinfo .price,.emi-big b,.globe-card b,.kiln-in b,.lh-big,.lh-h1,.mbar b,.price,.room-stats b,.sim .name,.spot-f figcaption,.stat b,.tile b,.tour .room-name,h1,h2,h3{font-weight:400;letter-spacing:.01em}
+.lh-h1{letter-spacing:.04em;font-weight:400}
+.nav a,.nav .mtrig,.top #authBox .btn{font-family:var(--font-body)}
 </style>
 </head>
 <body>
