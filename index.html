@@ -1316,8 +1316,8 @@ function imageFor(p, kind){
    exterior.jpg, living.jpg, bedroom.jpg, kitchen.jpg, bathroom.jpg and 360.jpg (a 2:1 panorama). See photos/README.md. */
 const FILE_PHOTOS = {};
 const PHOTO_NAMES = [["exterior","Building"],["living","Living room"],["bedroom","Bedroom"],["kitchen","Kitchen"],["bathroom","Bathroom"]];
-const SHARED_ROOMS = {living:[], bedroom:[], kitchen:[], bath:[], dining:[], pooja:[]}, SHARED_PANO = {living:[], bedroom:[], kitchen:[], bath:[], dining:[], pooja:[]};
-const ROOM_FILE = {living:"living", bedroom:"bedroom", kitchen:"kitchen", bath:"bathroom", dining:"dining", pooja:"pooja"};
+const SHARED_ROOMS = {living:[], bedroom:[], kitchen:[], bath:[], dining:[], pooja:[], balcony:[], utility:[]}, SHARED_PANO = {living:[], bedroom:[], kitchen:[], bath:[], dining:[], pooja:[], balcony:[], utility:[]};
+const ROOM_FILE = {living:"living", bedroom:"bedroom", kitchen:"kitchen", bath:"bathroom", dining:"dining", pooja:"pooja", balcony:"balcony", utility:"utility"};
 const pickBy = (list, p) => { const n = parseInt(String(p.id).replace(/\D/g,"")) || 0; return list[(n + Math.floor(n/2)) % list.length]; };
 let reTimer = null; const reRoute = () => { clearTimeout(reTimer); reTimer = setTimeout(route, 500); };
 const tryImg = (url, ok) => { const im = new Image(); im.onload = () => { if (im.naturalWidth > 10) ok(im); }; im.src = url; };
