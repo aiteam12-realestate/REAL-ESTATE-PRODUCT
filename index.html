@@ -26,7 +26,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,900;1,900&display=swap" rel="stylesheet">
 <style>
 /* Luxury theme: midnight navy, champagne gold, thin serif headlines, glass panels. */
 :root{
@@ -1063,6 +1063,11 @@ a{text-underline-offset:4px}
 .mp-card:hover,.mp-card:focus-visible{background:#fff;border-color:rgba(80,56,28,.4)}
 .mp-card small{color:var(--muted)}
 .mp-list.cards{gap:10px}
+
+/* Landing headline only: heavy high-contrast serif, roman then italic */
+.lh-h1{font-family:"Playfair Display","Bodoni 72",Georgia,serif;font-weight:900;text-transform:none;letter-spacing:-.025em;line-height:.92;font-size:clamp(52px,9vw,128px);color:var(--ink)}
+.lh-h1 em{font-style:italic;font-weight:900;color:#9b6d25;letter-spacing:-.02em}
+@media (max-width:700px){.lh-h1{font-size:clamp(40px,14vw,72px)}}
 </style>
 </head>
 <body>
@@ -2546,7 +2551,7 @@ function renderHome(app){
     <ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:6px">${steps.map(x=>`<li>${x}</li>`).join("")}</ol>
     <a class="btn cta" href="${href}" style="margin-top:auto;align-self:flex-start">${btn} <span class="arrow">→</span></a></div>`;
   app.innerHTML = `<section class="lh" id="lh" aria-label="Featured homes slideshow">
-    <div class="lh-copy"><span class="eyebrow">GHAR360 · INDIA</span><h1 class="lh-h1"><em>No second<br>thoughts.</em></h1><p class="lh-sub">Ghar360 is the whole picture: inside the home, around it, and every step to getting it. So you can make it your home without a second thought.</p></div>
+    <div class="lh-copy"><span class="eyebrow">GHAR360 · INDIA</span><h1 class="lh-h1">No second<br><em>thoughts.</em></h1><p class="lh-sub">Ghar360 is the whole picture: inside the home, around it, and every step to getting it. So you can make it your home without a second thought.</p></div>
     <div class="lh-dots" id="lhDots"></div>
     <div class="lh-panel"><div><small>Price per sq ft</small><div class="lh-big" id="lhPpsf">₹0<span>/ sq ft</span></div></div>
       <div class="lh-name"><span id="lhTitle"></span><small id="lhWhere"></small></div>
