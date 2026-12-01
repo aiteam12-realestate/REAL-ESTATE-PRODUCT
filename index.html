@@ -1068,6 +1068,16 @@ a{text-underline-offset:4px}
 .lh-h1{font-family:"Playfair Display","Bodoni 72",Georgia,serif;font-weight:900;text-transform:none;letter-spacing:-.025em;line-height:.92;font-size:clamp(52px,9vw,128px);color:var(--ink)}
 .lh-h1 em{font-style:italic;font-weight:900;color:#9b6d25;letter-spacing:-.02em}
 @media (max-width:700px){.lh-h1{font-size:clamp(40px,14vw,72px)}}
+
+/* ---- Area map fixes ---- */
+.areamap svg.leaflet-attribution-flag,.leaflet-attribution-flag{display:none!important}
+.areamap .leaflet-control-attribution{font-size:10.5px}
+.area-legend .chip{background:rgba(255,250,242,.97);color:#2a2118;border-color:rgba(80,56,28,.35);letter-spacing:.1em}
+.area-legend .chip[aria-pressed="true"]{background:var(--ink);color:#f6efe3;border-color:var(--ink)}
+.area-legend .chip[aria-pressed="false"]{opacity:1;background:rgba(255,250,242,.97);color:#7a6b59}
+.nbpin span{display:none}
+.nbpin.lab span,.nbpin:hover span{display:block}
+.leaflet-marker-icon:hover{z-index:9999!important}
 </style>
 </head>
 <body>
@@ -2084,7 +2094,7 @@ function renderProperty(app, id){
         <button class="btn cta" type="submit">Send request</button>
         <p class="err" id="r-err" role="alert" style="grid-column:1/-1"></p>
       </form>
-      <div class="map areamap" id="areaMap">
+      <div class="areamap" id="areaMap">
         <div class="gmap" role="application" aria-label="Map of the area around the home. Click the house to see what is nearby."></div>
         <div class="map-ctrl zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button></div>
         <div class="area-hint" id="areaHint">Click the house to see what is nearby</div>
@@ -3032,9 +3042,9 @@ function mountAreaMap(p){
     data = g; hint.hidden = true;
     const pts = [[lat, lon]];
     NB_CATS.forEach(c => { const its = g.items.filter(x => x.c === c.k); if (!its.length) return;
-      const lg = L.layerGroup(); its.forEach(x => { pts.push([x.lat, x.lon]);
+      const lg = L.layerGroup(); its.forEach((x, idx) => { pts.push([x.lat, x.lon]);
         const dist = x.d < 1 ? Math.round(x.d*1000) + " m" : x.d.toFixed(1) + " km";
-        L.marker([x.lat, x.lon], {icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="nbpin"><b>${NB_SHORT[c.k] || "•"}</b><span>${esc(x.name)} · ${dist}</span></div>`}), keyboard:true, title:x.name + " · " + dist}).addTo(lg); });
+        L.marker([x.lat, x.lon], {icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="nbpin${idx === 0 ? " lab" : ""}"><b>${NB_SHORT[c.k] || "•"}</b><span>${esc(x.name)} · ${dist}</span></div>`}), keyboard:true, title:x.name + " · " + dist}).addTo(lg); });
       lg.addTo(map); groups[c.k] = lg; });
     legend.hidden = false;
     legend.innerHTML = NB_CATS.filter(c => groups[c.k]).map(c => `<button type="button" class="chip" aria-pressed="true" data-cat="${c.k}">${c.t.split(" & ")[0]}</button>`).join("") + `<button type="button" class="chip" data-hide="1">Hide places</button>`;
