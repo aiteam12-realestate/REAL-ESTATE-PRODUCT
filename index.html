@@ -1028,6 +1028,24 @@ a{text-underline-offset:4px}
 .gcity span,#homeGlobe .gcity span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;color:#2a2118;text-shadow:0 0 3px #f6efe3,0 0 3px #f6efe3,0 0 8px #f6efe3}
 .gpin{border-radius:0;width:16px;height:16px;background:var(--ink);border:2px solid #f6efe3;transform:rotate(45deg);box-shadow:0 3px 8px rgba(42,33,24,.45)}
 .gpin:hover{transform:rotate(45deg) scale(1.3);background:var(--accent)}
+
+/* ---- Area map ---- */
+.areamap{position:relative;height:520px;min-height:420px;aspect-ratio:auto;overflow:hidden;border-radius:4px;border:1px solid var(--line);background:#e8dfcf}
+.areamap .gmap{position:absolute;inset:0}
+.areamap .map-ctrl.zoom{right:14px;top:14px;z-index:1100}
+.areamap .map-note{z-index:1100;background:rgba(255,250,242,.92);color:#6b5d48;border-radius:0;left:14px;bottom:14px}
+.area-hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:1100;background:var(--ink);color:#f6efe3;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:11px 18px;max-width:calc(100% - 100px);text-align:center;box-shadow:0 10px 24px rgba(42,33,24,.3)}
+.area-hint .linkbtn{background:none;border:0;color:#e3c590;text-decoration:underline;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit}
+.area-legend{position:absolute;left:14px;right:70px;bottom:52px;z-index:1100;display:flex;gap:8px;flex-wrap:wrap}
+.area-legend .chip{background:rgba(255,250,242,.96);box-shadow:0 4px 12px rgba(110,78,32,.18);padding:8px 14px;font-size:11px}
+.area-legend .chip[aria-pressed="false"]{opacity:.55}
+.ahome{width:44px;height:44px;background:var(--ink);color:#f6efe3;display:grid;place-items:center;border:2px solid #f6efe3;box-shadow:0 8px 20px rgba(42,33,24,.45);cursor:pointer;transition:background .2s,transform .2s}
+.ahome:hover{background:var(--accent);transform:scale(1.08)}
+.ahome-tip{background:rgba(255,250,242,.96);border:1px solid var(--line);color:#2a2118;font:500 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:0;box-shadow:none}
+.ahome-tip::before{display:none}
+.nbpin{display:flex;align-items:stretch;transform:translate(-14px,-50%);width:max-content;max-width:240px;box-shadow:0 6px 16px rgba(42,33,24,.3);cursor:default}
+.nbpin b{display:grid;place-items:center;min-width:28px;background:var(--accent);color:#fff;font:600 13px var(--font-body)}
+.nbpin span{background:rgba(255,250,242,.97);color:#2a2118;font:500 12px/1.2 var(--font-body);padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
 </style>
 </head>
 <body>
@@ -2036,7 +2054,6 @@ function renderProperty(app, id){
     <div class="section-head"><div><span class="eyebrow">Neighbourhood</span><h2 style="margin-top:8px">Explore the Area</h2></div></div>
     <div class="area-grid">
       <div class="area-top"><div><div class="where">${esc(p.locality)}, ${esc(p.city)}, India</div><a class="gm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.locality+", "+p.city+", India")}" target="_blank" rel="noopener">View on Google Maps <span aria-hidden="true">↗</span></a></div></div>
-      <div class="area-tabs" role="group" aria-label="Choose a map"><button type="button" class="chip" data-tab="map" aria-pressed="true">Area map</button><button type="button" class="chip" data-tab="globe" aria-pressed="false">India map</button></div>
       <button class="req-btn" type="button" id="reqBtn" aria-expanded="false">Request exact location</button>
       <form class="req-form" id="reqForm" hidden novalidate>
         <p>For privacy the map shows an approximate area. ${esc(p.owner)} will share the exact address after you send this request.</p>
@@ -2045,16 +2062,15 @@ function renderProperty(app, id){
         <button class="btn cta" type="submit">Send request</button>
         <p class="err" id="r-err" role="alert" style="grid-column:1/-1"></p>
       </form>
-      <div class="map" id="map">${mapSvg(p)}
-        <div class="map-ctrl full"><button type="button" id="mapFull" aria-label="Full screen map">⛶</button></div>
-        <div class="map-ctrl zoom"><button type="button" id="mapIn" aria-label="Zoom in">+</button><button type="button" id="mapOut" aria-label="Zoom out">−</button></div>
-        <span class="map-note">Approximate area · illustrative map</span>
+      <div class="map areamap" id="areaMap">
+        <div class="gmap" role="application" aria-label="Map of the area around the home. Click the house to see what is nearby."></div>
+        <div class="map-ctrl zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button></div>
+        <div class="area-hint" id="areaHint">Click the house to see what is nearby</div>
+        <div class="area-legend" id="areaLegend" hidden></div>
+        <span class="map-note">Approximate area</span>
       </div>
-      <div class="globe-wrap" id="globeBox" hidden>${globeHtml()}</div>
     </div>
   </section>
-
-  ${nearbyHtml(p)}
 
   <section class="section" id="similar" style="border-bottom:0">
     <div class="sim-head"><div><span class="eyebrow">You may also like</span><h2 style="margin-top:8px">Similar Properties Nearby</h2></div>
@@ -2179,19 +2195,7 @@ function renderProperty(app, id){
     er.textContent = ""; $("#reqForm").hidden = true; $("#reqBtn").setAttribute("aria-expanded", false);
     toast(`Request sent. ${esc(p.owner)} will share the exact address on ${esc(ph)}.`);
   });
-  mountSpot($("#spot")); mountNearby(p);
-  let globeOn = false;
-  $$(".area-tabs [data-tab]").forEach(b => b.onclick = () => {
-    const g = b.dataset.tab === "globe";
-    $$(".area-tabs [data-tab]").forEach(x => x.setAttribute("aria-pressed", x === b));
-    $("#map").hidden = g; $("#globeBox").hidden = !g;
-    if (g && !globeOn){ globeOn = true; mountGlobe($("#globeBox"), p.city, p.id); }
-  });
-  let zoom = 1; const mg = $("#mapG");
-  const setZoom = z => { zoom = Math.max(0.8, Math.min(2.2, z)); mg.style.transform = `scale(${zoom})`; };
-  $("#mapIn").onclick = () => setZoom(zoom + 0.3); $("#mapOut").onclick = () => setZoom(zoom - 0.3);
-  $("#mapFull").onclick = () => { const el = $("#map"); try { (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(()=>toast("Full screen isn't available here.")); } catch(err){ toast("Full screen isn't available here."); } };
-
+  mountSpot($("#spot")); mountAreaMap(p);
   // Similar properties
   const row = $("#simRow");
   $("#simPrev").onclick = () => row.scrollBy({left:-row.clientWidth*0.8,behavior:"smooth"});
@@ -2986,6 +2990,46 @@ function mountKiln(k){
 }
 
 
+/* ================= Area map: the real map, centred on the home. Click the house to reveal what is nearby. ================= */
+const NB_SHORT = {metro:"M", bus:"B", hospital:"H", school:"S", mall:"₹", landmark:"★", airport:"A"};
+function mountAreaMap(p){
+  const root = $("#areaMap"); if (!root) return;
+  const el = root.querySelector(".gmap"), hint = $("#areaHint"), legend = $("#areaLegend");
+  if (!window.L){ el.innerHTML = `<div class="gmap-off">The map could not load. Check your internet connection and refresh.</div>`; hint.hidden = true; return; }
+  const g0 = propGeo(p); if (!g0){ el.innerHTML = `<div class="gmap-off">This home has no map position yet.</div>`; hint.hidden = true; return; }
+  const lat = g0[1], lon = g0[0];
+  const map = L.map(el, {zoomControl:false, scrollWheelZoom:false, minZoom:8, maxZoom:19}).setView([lat, lon], 14);
+  L.tileLayer(MAP_TILES, {maxZoom:19, attribution:MAP_CREDIT}).addTo(map);
+  L.circle([lat, lon], {radius:1000, color:"#9b6d25", weight:1.5, dashArray:"6 6", fillColor:"#9b6d25", fillOpacity:.09, interactive:false}).addTo(map);
+  const house = L.marker([lat, lon], {icon:L.divIcon({className:"", iconSize:[44,44], iconAnchor:[22,22], html:`<div class="ahome" role="button" aria-label="${esc(p.title)}: show what is nearby"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></div>`}), keyboard:true, zIndexOffset:1000}).addTo(map);
+  house.bindTooltip(esc(p.locality), {permanent:true, direction:"bottom", offset:[0,16], className:"ahome-tip"});
+  const groups = {}; let shown = false, data = null;
+  const reset = () => { Object.values(groups).forEach(l => map.removeLayer(l)); Object.keys(groups).forEach(k => delete groups[k]); legend.hidden = true; legend.innerHTML = ""; shown = false;
+    hint.hidden = false; hint.textContent = "Click the house to see what is nearby"; map.setView([lat, lon], 14); };
+  const show = g => {
+    data = g; hint.hidden = true;
+    const pts = [[lat, lon]];
+    NB_CATS.forEach(c => { const its = g.items.filter(x => x.c === c.k); if (!its.length) return;
+      const lg = L.layerGroup(); its.forEach(x => { pts.push([x.lat, x.lon]);
+        const dist = x.d < 1 ? Math.round(x.d*1000) + " m" : x.d.toFixed(1) + " km";
+        L.marker([x.lat, x.lon], {icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="nbpin"><b>${NB_SHORT[c.k] || "•"}</b><span>${esc(x.name)} · ${dist}</span></div>`}), keyboard:true, title:x.name + " · " + dist}).addTo(lg); });
+      lg.addTo(map); groups[c.k] = lg; });
+    legend.hidden = false;
+    legend.innerHTML = NB_CATS.filter(c => groups[c.k]).map(c => `<button type="button" class="chip" aria-pressed="true" data-cat="${c.k}">${c.t.split(" & ")[0]}</button>`).join("") + `<button type="button" class="chip" data-hide="1">Hide places</button>`;
+    if (pts.length > 1) map.fitBounds(pts, {padding:[60,60], maxZoom:15});
+  };
+  const load = force => { hint.hidden = false; hint.textContent = "Looking up nearby places… this can take a few seconds the first time.";
+    lookupNearby(p, force).then(g => { if (!root.isConnected) return; if (!g.items.length){ hint.textContent = "We couldn't find named places nearby in the map data."; return; } show(g); })
+      .catch(e => { if (!root.isConnected) return; shown = false; hint.innerHTML = `We couldn't load nearby places right now. <button type="button" class="linkbtn" id="areaRetry">Try again</button>`; const r = $("#areaRetry"); if (r) r.onclick = () => { shown = true; load(true); }; }); };
+  house.on("click", () => { if (shown){ reset(); } else { shown = true; load(false); } });
+  legend.addEventListener("click", e => { const h = e.target.closest("[data-hide]"); if (h){ reset(); return; }
+    const b = e.target.closest("[data-cat]"); if (!b || !groups[b.dataset.cat]) return; const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on);
+    if (on) groups[b.dataset.cat].addTo(map); else map.removeLayer(groups[b.dataset.cat]); });
+  root.querySelectorAll("[data-z]").forEach(b => b.onclick = () => b.dataset.z === "in" ? map.zoomIn() : map.zoomOut());
+  map.on("click focus", () => map.scrollWheelZoom.enable()); root.addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
+  new ResizeObserver(() => map.invalidateSize()).observe(root);
+}
+
 /* ================= Nearby places (free OpenStreetMap data) ================= */
 const NB_CATS = [{k:"metro",t:"Metro & railway",q:"metro station"},{k:"bus",t:"Bus stops & stands",q:"bus stand"},{k:"hospital",t:"Hospitals",q:"hospital"},{k:"school",t:"Schools & colleges",q:"school"},{k:"mall",t:"Malls & shopping",q:"shopping mall"},{k:"landmark",t:"Famous landmarks",q:"tourist attractions"},{k:"airport",t:"Airport",q:"airport"}];
 const nbJobs = new Map();
@@ -3006,7 +3050,7 @@ function lookupNearby(p, force){
   if (nbJobs.has(p.id)) return nbJobs.get(p.id);
   const job = (async () => {
     let lat, lon, approx = false;
-    try { const g = await nbFetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q=" + encodeURIComponent(p.locality + ", " + p.city), {headers:{"Accept":"application/json"}}, 15000); if (g && g[0]){ lat = +g[0].lat; lon = +g[0].lon; } } catch(e){}
+    if (p.geo){ lat = +p.geo[1]; lon = +p.geo[0]; } else try { const g = await nbFetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q=" + encodeURIComponent(p.locality + ", " + p.city), {headers:{"Accept":"application/json"}}, 15000); if (g && g[0]){ lat = +g[0].lat; lon = +g[0].lon; } } catch(e){}
     if (lat === undefined){ const c = CITY_GEO[p.city]; if (!c) throw new Error("We couldn't find this place on the map."); lat = c[1]; lon = c[0]; approx = true; }
     const A = (r, f) => `nwr(around:${r},${lat},${lon})${f};`;
     const q = `[out:json][timeout:25];(${A(4000,'["railway"="station"]["name"]')}${A(4000,'["station"="subway"]["name"]')}${A(1800,'["highway"="bus_stop"]["name"]')}${A(4000,'["amenity"="bus_station"]["name"]')}${A(5000,'["amenity"="hospital"]["name"]')}${A(3000,'["amenity"~"^(school|college|university)$"]["name"]')}${A(5000,'["shop"="mall"]["name"]')}${A(8000,'["tourism"~"^(attraction|museum|zoo|theme_park)$"]["name"]')}${A(8000,'["historic"~"^(monument|fort|memorial|castle)$"]["name"]')}${A(60000,'["aeroway"="aerodrome"]["iata"]["name"]')});out center tags 700;`;
