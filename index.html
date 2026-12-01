@@ -2208,7 +2208,7 @@ function mountLanding(root){
   liveProps().forEach(p => { const src = coverFor(p); if (!seen.has(src) && items.length < 6){ seen.add(src); items.push({p, src}); } });
   if (!items.length) { root.hidden = true; return; }
   const imgs = items.map(it => { const im = document.createElement("img"); im.className = "sl"; im.alt = ""; im.src = it.src; root.insertBefore(im, root.firstChild); return im; });
-  const dots = root.querySelector("#lhDots"), thumbs = root.querySelector("#lhThumbs");
+  const dots = root.querySelector("#lhDots");
   dots.innerHTML = items.map(() => "<i></i>").join("");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let i = 0, timer = null;
@@ -2219,20 +2219,12 @@ function mountLanding(root){
     root.querySelector("#lhTitle").textContent = p.title;
     root.querySelector("#lhWhere").textContent = p.locality + ", " + p.city + " · " + p.sqft.toLocaleString("en-IN") + " sq ft · " + fmtPrice(p.price);
     [...dots.children].forEach((d, k) => { d.classList.remove("on"); if (k === i){ void d.offsetWidth; d.classList.add("on"); } });
-    thumbs.innerHTML = [1, 2].filter(k => k < items.length).map(k => { const j = (i + k) % items.length; return `<button type="button" data-go="${j}" aria-label="Show ${esc(items[j].p.title)}"><img src="${items[j].src}" alt=""></button>`; }).join("");
   };
   const restart = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => { if (!root.isConnected){ clearInterval(timer); return; } if (!document.hidden) show(i + 1); }, 6000); };
   root.querySelector("#lhPrev").onclick = () => { show(i - 1); restart(); };
   root.querySelector("#lhNext").onclick = () => { show(i + 1); restart(); };
-  thumbs.onclick = e => { const b = e.target.closest("[data-go]"); if (b){ show(+b.dataset.go); restart(); } };
   root.addEventListener("click", e => { if (e.target.closest("button")) return; location.hash = "#property-" + items[i].p.id; });
   root.style.cursor = "pointer";
-  // gentle 3D tilt of the circles only; the background picture stays still
-  if (!reduce && matchMedia("(hover:hover)").matches){
-    root.addEventListener("pointermove", e => { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      thumbs.style.transform = `rotateY(${-x * 26}deg) rotateX(${y * 18}deg)`; });
-    root.addEventListener("pointerleave", () => { thumbs.style.transform = ""; });
-  }
   show(0); restart();
 }
 
@@ -2248,7 +2240,6 @@ function renderHome(app){
     <div class="lh-panel"><div><small>Price per sq ft</small><div class="lh-big" id="lhPpsf">₹0<span>/ sq ft</span></div></div>
       <div class="lh-name"><span id="lhTitle"></span><small id="lhWhere"></small></div>
       <div class="lh-nav"><button type="button" id="lhPrev" aria-label="Previous home">‹</button><button type="button" id="lhNext" aria-label="Next home">›</button></div></div>
-    <div class="lh-thumbs" id="lhThumbs"></div>
   </section>
   <div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360 · India</span><h1 style="margin-top:8px">Homes across India</h1><p>Zoom into a city, then tap a home to open it.</p></div></div>
   <div class="globe-wrap" id="homeGlobe">${globeHtml()}</div>
