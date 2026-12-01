@@ -1885,24 +1885,15 @@ function renderHome(app){
     <span class="eyebrow">${who}</span><h2 style="font-size:30px">${title}</h2>
     <ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:6px">${steps.map(x=>`<li>${x}</li>`).join("")}</ol>
     <a class="btn cta" href="${href}" style="margin-top:auto;align-self:flex-start">${btn} <span class="arrow">→</span></a></div>`;
-  const feat = liveProps().slice(0,5);
   app.innerHTML = `<div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360 · India</span><h1 style="margin-top:8px">Homes across India</h1><p>Zoom into a city, then tap a home to open it.</p></div></div>
   <div class="globe-wrap" id="homeGlobe">${globeHtml()}</div>
-  <section class="section" aria-label="Featured homes">
-    <div class="section-head"><div><span class="eyebrow">Featured</span><h2 style="margin-top:8px">Deal through our favourites</h2><p>Swipe or drag the slider to move through them. Tap the front card to see the details.</p></div></div>
-    ${deckHtml(feat)}
-  </section>
-  <section class="section" aria-label="Browse by type">
-    <div class="section-head"><div><span class="eyebrow">Find your home</span><h2 style="margin-top:8px">Look for your next home</h2><p>Pick the kind of home you want. Each card shows what is available and where.</p></div></div>
-    ${kilnHtml()}
-  </section>
   <div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360</span><h2 style="margin-top:8px">What would you like to do?</h2><p>Choose one. Each section is its own set of simple pages.</p></div></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));padding-top:6px;margin-bottom:40px">
     ${tile("buyer","I want a home","Buyer",["Search and filter homes","Look at photos, floor plan and 360° tour","Save or compare, then ask for a visit"],"Find homes","#browse")}
     ${tile("owner","I have a property","Owner / agent",["Sign in and add your property","Upload photos","Accept or decline visit requests"],"Owner area","#owner")}
     ${tile("admin","I manage the site","Admin",["See reported listings","Check the details","Hide or restore a listing"],"Admin area","#admin")}
   </div>`;
-  mountGlobe($("#homeGlobe"), null); mountDeck($("#deck"), feat); mountKiln($("#kiln"));
+  mountGlobe($("#homeGlobe"), null);
 }
 
 /* ---------- Supabase (optional) ----------
