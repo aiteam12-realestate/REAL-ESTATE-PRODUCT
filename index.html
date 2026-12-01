@@ -765,6 +765,11 @@ html,body{overflow-x:clip}
 #homeGlobe .globe-card{left:var(--gut)}
 #homeGlobe .map-ctrl.zoom{right:var(--gut)}
 #homeGlobe .globe-chips{left:var(--gut);right:var(--gut)}
+
+/* ---- Home map: plain numbers instead of circles, no text box ---- */
+#homeGlobe .globe-card{display:none}
+#homeGlobe .gcity b{min-width:0;height:auto;padding:0;border-radius:0;background:none;box-shadow:none;color:#e3c590;font:600 34px/1 var(--font-display);text-shadow:0 0 6px #070d1a,0 0 14px #070d1a,0 2px 3px #070d1a}
+#homeGlobe .gcity{gap:2px}
 </style>
 </head>
 <body>
