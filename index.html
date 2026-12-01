@@ -727,6 +727,20 @@ html.js-rv .rv.in{opacity:1;transform:none}
 .rate-pick:hover button{color:#e3c590}
 .rate-pick button:hover~button{color:rgba(255,255,255,.28)}
 .rate-pick button:hover{transform:scale(1.15)}
+
+/* ---- Landing: full-bleed hero that melts into the page ---- */
+html,body{overflow-x:clip}
+.lh{--gut:max(20px,calc(50vw - 570px));border:0;border-radius:0;background:transparent;margin:0 calc(50% - 50vw) 4px;min-height:700px}
+.lh .sl{inset:-4%;width:108%;height:108%;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 56%,transparent 97%);mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 56%,transparent 97%)}
+.lh::after{background:linear-gradient(90deg,rgba(7,13,26,.9) 0%,rgba(7,13,26,.55) 46%,rgba(7,13,26,.05) 100%)}
+.lh-copy{max-width:none;padding:96px var(--gut) 0}
+.lh-copy .lh-sub{max-width:520px}
+.lh-panel{left:var(--gut);right:auto;bottom:40px;background:none;padding:22px 0 0;border-top:1px solid rgba(255,255,255,.16);min-width:min(660px,calc(100% - 2*var(--gut)))}
+.lh-thumbs{right:var(--gut);bottom:48px}
+.lh-dots{left:var(--gut);bottom:150px}
+.lh-nav button{border-color:rgba(255,255,255,.35)}
+@media (max-width:700px){.lh{min-height:600px}.lh-copy{padding-top:60px}.lh-panel{left:var(--gut);right:var(--gut);min-width:0;bottom:24px}.lh-dots{bottom:132px}}
+#homeGlobe{border-color:transparent;box-shadow:0 40px 90px -30px rgba(0,0,0,.55)}
 </style>
 </head>
 <body>
