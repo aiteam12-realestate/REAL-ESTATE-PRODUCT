@@ -805,6 +805,21 @@ html,body{overflow-x:clip}
 .gpop dt{color:#6b7790}
 .gpop dd{margin:0;text-align:right;font-weight:600}
 .gpop a{display:inline-block;color:#2563b0;font-weight:700;text-decoration:none;font-size:14px}
+
+/* ---- Card bottom: balanced rows ---- */
+.meta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 6px}
+.vchip{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid rgba(201,164,106,.45);color:var(--accent-hi);white-space:nowrap}
+.ppsf-col{display:grid;justify-items:end;gap:3px;text-align:right}
+.ppsf-col .emi{font-size:13px;color:var(--muted)}
+.price-row{align-items:center;margin-top:6px}
+.card-foot{gap:12px;padding:14px 18px;flex-wrap:nowrap}
+.card-foot .btn.small.ghost{border-color:transparent;color:var(--muted);padding:8px 12px;white-space:nowrap}
+.card-foot .btn.small.ghost:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.cmp-toggle{white-space:nowrap}
+
+.card .price{white-space:nowrap}
+.price-row{flex-wrap:wrap;row-gap:6px}
+.ppsf-col .ppsf,.ppsf-col .emi{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1642,15 +1657,15 @@ function filtered(){
 }
 function cardHtml(p){
   return `<article class="card">
-    <a class="card-media" href="#property-${p.id}"><img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy"><button class="heart" type="button" data-fav="${p.id}" aria-pressed="${state.favs.includes(p.id)}" aria-label="Save ${esc(p.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></button><div class="badges"><span class="badge">Sample listing</span>${vastuLevel(p) ? `<span class="badge">Vastu ${vastuLevel(p)}</span>` : ""}<span class="badge tour-badge">360° tour</span></div></a>
+    <a class="card-media" href="#property-${p.id}"><img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy"><button class="heart" type="button" data-fav="${p.id}" aria-pressed="${state.favs.includes(p.id)}" aria-label="Save ${esc(p.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></button><div class="badges"><span class="badge">Sample listing</span><span class="badge tour-badge">360° tour</span></div></a>
     <div class="card-body">
       <h3><a href="#property-${p.id}">${esc(p.title)}</a></h3>
       <p class="loc-line">${ICON.pin}${esc(p.locality)}, ${esc(p.city)}</p>
-      <div style="margin:2px 0 4px">${ratingLine(p)}</div>
+      <div class="meta-row">${ratingLine(p)}${vastuLevel(p) ? `<span class="vchip">Vastu ${vastuLevel(p)}</span>` : ""}</div>
       <div class="stats-row"><div>${ICON.bed}<span class="num">${p.bhk}</span><small>Beds</small></div><div>${ICON.bath}<span class="num">${bathsOf(p)}</span><small>Baths</small></div><div>${ICON.area}<span class="num">${p.sqft.toLocaleString("en-IN")}</span><small>Sq Ft</small></div></div>
-      <div class="price-row"><span class="price num">${fmtPrice(p.price)}</span><span class="ppsf num">${inr(ppsf(p))}/sq ft</span></div>
+      <div class="price-row"><span class="price num">${fmtPrice(p.price)}</span><span class="ppsf-col"><span class="ppsf num">${inr(ppsf(p))}/sq ft</span><span class="emi num">EMI ${fmtEmi(defaultEmi(p))}/mo</span></span></div>
     </div>
-    <div class="card-foot"><label class="cmp-toggle" for="cmp-${p.id}"><input type="checkbox" id="cmp-${p.id}" data-cmp="${p.id}" ${state.compare.includes(p.id)?"checked":""}> Compare</label><span class="muted num">EMI ${fmtEmi(defaultEmi(p))}/mo</span><button class="btn small ghost" type="button" data-report="${p.id}">Report</button></div>
+    <div class="card-foot"><label class="cmp-toggle" for="cmp-${p.id}"><input type="checkbox" id="cmp-${p.id}" data-cmp="${p.id}" ${state.compare.includes(p.id)?"checked":""}> Compare</label><button class="btn small ghost" type="button" data-report="${p.id}">Report</button></div>
   </article>`;
 }
 function renderBrowse(app){
