@@ -2261,6 +2261,19 @@ function mountLanding(root){
 }
 
 /* ---------- Home: three equal sections ---------- */
+/* Role tiles: everyone sees all three until they sign in. After sign-in only their own role is shown. */
+function roleBlock(tile){
+  const u = state.user;
+  const all = [
+    ["buyer", tile("buyer","I want a home","Buyer",["Search and filter homes","Look at photos, floor plan and 360° tour","Save or compare, then ask for a visit"],"Find homes","#browse")],
+    ["owner", tile("owner","I have a property","Owner / agent",[u ? "Add a new property" : "Sign in and add your property","Upload photos","Accept or decline visit requests"],u ? "Open my dashboard" : "Owner area","#owner")],
+    ["admin", tile("admin","I manage the site","Admin",["See reported listings","Check the details","Hide or restore a listing"],"Admin area","#admin")]
+  ];
+  const shown = u ? all.filter(x => x[0] === u.role) : all;
+  const head = u ? `<span class="eyebrow">Welcome back</span><h2 style="margin-top:8px">${esc(u.name)}</h2><p>Here is your area.</p>` : `<span class="eyebrow">Ghar360</span><h2 style="margin-top:8px">What would you like to do?</h2><p>Choose one. Each section is its own set of simple pages.</p>`;
+  return `<div class="section-head" style="margin-top:36px"><div>${head}</div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,${u ? "520px" : "1fr"}));padding-top:6px;margin-bottom:40px">${shown.map(x => x[1]).join("")}</div>`;
+}
 function renderHome(app){
   const tile = (role, who, title, steps, btn, href) => `<div class="panel" style="padding:26px;display:flex;flex-direction:column;gap:14px">
     <span class="eyebrow">${who}</span><h2 style="font-size:30px">${title}</h2>
@@ -2275,12 +2288,7 @@ function renderHome(app){
   </section>
   <div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360 · India</span><h1 style="margin-top:8px">Homes across India</h1><p>Zoom into a city, then tap a home to open it.</p></div></div>
   <div class="globe-wrap" id="homeGlobe">${globeHtml()}</div>
-  <div class="section-head" style="margin-top:36px"><div><span class="eyebrow">Ghar360</span><h2 style="margin-top:8px">What would you like to do?</h2><p>Choose one. Each section is its own set of simple pages.</p></div></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));padding-top:6px;margin-bottom:40px">
-    ${tile("buyer","I want a home","Buyer",["Search and filter homes","Look at photos, floor plan and 360° tour","Save or compare, then ask for a visit"],"Find homes","#browse")}
-    ${tile("owner","I have a property","Owner / agent",["Sign in and add your property","Upload photos","Accept or decline visit requests"],"Owner area","#owner")}
-    ${tile("admin","I manage the site","Admin",["See reported listings","Check the details","Hide or restore a listing"],"Admin area","#admin")}
-  </div>`;
+  ${roleBlock(tile)}`;
   mountGlobe($("#homeGlobe"), null); mountLanding($("#lh"));
 }
 
